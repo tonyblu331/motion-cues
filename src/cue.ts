@@ -3,159 +3,94 @@ import type { MotionValue } from "motion";
 import type { CueSink } from "./cueBus";
 
 /**
- * Threshold-based cues on a normalized progress axis (typically driven by a Framer Motion `MotionValue`).
+ * Threshold-based cues on a normalized progress axis
+ * (typically driven by a Framer Motion `MotionValue`).
+ *
  * Callback-only public API — React bindings (if any) belong at the call site.
  */
-export type CueSchema = Readonly<Record<string, number>>;
-export type CueRange = readonly [number, number];
 
-const CUE_DEFINITION_BRAND = Symbol.for("motion-cues/definition");
+// --- Opaque cue type ---
 
-export interface CueDefinition<S extends CueSchema = CueSchema> {
+const CUE_BRAND = Symbol.for("motion-cues/cue");
+
+type CueRange = readonly [number, number];
+
+export interface Cue<S extends Record<string, number> = Record<string, number>> {
+  readonly [CUE_BRAND]: true;
   readonly name: string;
-  readonly schema: S;
+  readonly schema: Readonly<S>;
   readonly range: CueRange;
-  readonly [CUE_DEFINITION_BRAND]: true;
 }
 
 export interface DefineCueOptions {
+  /** Override the default `[0, 1]` range. */
   readonly range?: CueRange;
 }
-
-export interface ResolvedCue<K extends string = string> {
-  readonly name?: string;
-  readonly schema: Readonly<Record<K, number>>;
-  readonly range: CueRange;
-}
-
-export type CueDirection = "ascending" | "descending" | "none";
 
 export interface CueEventContext {
   readonly value: number;
   readonly progress: number;
   readonly wasActive: boolean;
-  readonly direction: CueDirection;
+  readonly direction: "ascending" | "descending" | "none";
   readonly velocity?: number;
 }
 
 export interface ObserveCueOptions<K extends string> {
+  /** Override the cue's range. */
   readonly range?: CueRange;
   /**
-   * Emit enter callbacks immediately for thresholds already active at observer start.
-   * Defaults to true.
-   *
-   * When false:
-   * - no initial enter callbacks are emitted
-   * - future transitions are still tracked from current truth
-   * - stop cleanup only exits cues that were actually announced during this observer lifetime
+   * Emit `onEnter` immediately for thresholds already active at observer start.
+   * Defaults to `true`.
    */
   readonly initialSync?: boolean;
   /**
-   * Emit exit callbacks for announced active cues when observation stops.
-   * Defaults to false.
+   * Emit `onExit` for all announced cues when `stop()` is called.
+   * Defaults to `false`.
    */
   readonly emitExitsOnStop?: boolean;
+  /** Optional fan-out bus. */
   readonly bus?: CueSink;
+  /** Called when a threshold becomes active. */
   readonly onEnter?: (key: K, ctx: CueEventContext) => void;
+  /** Called when a threshold becomes inactive. */
   readonly onExit?: (key: K, ctx: CueEventContext) => void;
 }
 
-/** Default `[0, 1]` range for `defineCue` / `resolveCue` when none is supplied. */
+/** Default `[0, 1]` range. */
 export const DEFAULT_CUE_RANGE: CueRange = [0, 1] as const;
 
-export function defineCue<const S extends CueSchema>(
-  name: string,
-  schema: S,
-  options?: DefineCueOptions,
-): CueDefinition<S> {
-  return {
-    name,
-    schema,
-    range: options?.range ?? DEFAULT_CUE_RANGE,
-    [CUE_DEFINITION_BRAND]: true,
-  };
-}
+// --- Internal helpers (not exported) ---
 
-export function resolveCue<K extends string>(
-  cue: Readonly<Record<K, number>> | CueDefinition<Readonly<Record<K, number>>>,
-  fallbackRange?: CueRange,
-): ResolvedCue<K> {
-  if (isCueDefinition(cue)) {
-    return {
-      name: cue.name,
-      schema: cue.schema,
-      range: fallbackRange ?? cue.range,
-    };
-  }
-
-  return {
-    schema: cue,
-    range: fallbackRange ?? DEFAULT_CUE_RANGE,
-  };
-}
-
-/**
- * Normalize a raw value from an arbitrary range `[start, end]` into `[0, 1]`.
- *
- * When `start === end`, returns `1` if `value >= start`, otherwise `0`.
- */
-export function normalizeProgress(value: number, range: CueRange): number {
+function normalizeProgress(value: number, range: CueRange): number {
   const [start, end] = range;
   const span = end - start;
-
-  if (span === 0) {
-    return value >= start ? 1 : 0;
-  }
-
+  if (span === 0) return value >= start ? 1 : 0;
   return (value - start) / span;
-}
-
-/**
- * Clamp a progress value to the closed interval `[0, 1]`.
- *
- * Handy after `normalizeProgress` when the source may overshoot its range.
- */
-export function clampProgress(progress: number): number {
-  if (progress <= 0) return 0;
-  if (progress >= 1) return 1;
-  return progress;
 }
 
 function isCueActive(threshold: number, progress: number): boolean {
   return progress >= threshold;
 }
 
-/**
- * Compute the initial active/inactive flags for every threshold in a cue schema
- * at a given normalized progress value.
- *
- * Use this to seed React state before subscribing via `observeCue`.
- */
-export function getInitialFlags<K extends string>(
+function getFlags<K extends string>(
   schema: Readonly<Record<K, number>>,
   progress: number,
-): Readonly<Record<K, boolean>> {
+): Record<K, boolean> {
   const flags = {} as Record<K, boolean>;
-
   for (const key in schema) {
     flags[key] = isCueActive(schema[key], progress);
   }
-
   return flags;
 }
 
-function validateCueSchema<K extends string>(
-  schema: Readonly<Record<K, number>>,
-): readonly string[] {
+function validateSchema<K extends string>(schema: Readonly<Record<K, number>>): string[] {
   const errors: string[] = [];
-
   for (const key in schema) {
-    const threshold = schema[key];
-    if (typeof threshold !== "number" || !Number.isFinite(threshold)) {
+    const t = schema[key];
+    if (typeof t !== "number" || !Number.isFinite(t)) {
       errors.push(`Cue "${key}" must be a finite number`);
     }
   }
-
   return errors;
 }
 
@@ -163,9 +98,39 @@ const IS_DEV =
   (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV !==
   "production";
 
+// --- Public API ---
+
+/**
+ * Create a named cue with threshold values.
+ *
+ * @param name — identifier for bus publication
+ * @param schema — map of threshold names to numeric values
+ * @param options — optional range override
+ */
+export function defineCue<S extends Record<string, number>>(
+  name: string,
+  schema: S,
+  options?: DefineCueOptions,
+): Cue<S> {
+  return {
+    [CUE_BRAND]: true,
+    name,
+    schema,
+    range: options?.range ?? DEFAULT_CUE_RANGE,
+  };
+}
+
+/**
+ * Subscribe to threshold crossings on a `MotionValue`.
+ *
+ * Fires `onEnter` when progress crosses a threshold upward,
+ * `onExit` when it crosses downward.
+ *
+ * Returns a `stop()` function to unsubscribe.
+ */
 export function observeCue<K extends string>(
   source: MotionValue<number>,
-  cueInput: Readonly<Record<K, number>> | CueDefinition<Readonly<Record<K, number>>>,
+  cue: Cue<Readonly<Record<K, number>>>,
   options: ObserveCueOptions<K> = {},
 ): () => void {
   const {
@@ -177,17 +142,17 @@ export function observeCue<K extends string>(
     onExit,
   } = options;
 
-  const { name, schema, range } = resolveCue(cueInput, fallbackRange);
+  const range = fallbackRange ?? cue.range;
+  const { name, schema } = cue;
 
   if (IS_DEV) {
-    const errors = validateCueSchema(schema);
+    const errors = validateSchema(schema);
     if (errors.length > 0) {
       throw new Error(`[motion-cues] Invalid cue schema:\n- ${errors.join("\n- ")}`);
     }
-
     if (bus && !name) {
       throw new Error(
-        "[motion-cues] observeCue received `bus` with an unnamed raw schema. " +
+        "[motion-cues] observeCue received `bus` with an unnamed cue. " +
           "Use defineCue(name, schema, ...) for bus publication.",
       );
     }
@@ -199,8 +164,7 @@ export function observeCue<K extends string>(
   const sortedAsc = (Object.entries(schema) as [K, number][]).sort((a, b) => a[1] - b[1]);
   const sortedDesc = [...sortedAsc].reverse();
 
-  const activeFlags = getInitialFlags(schema, previousProgress) as Record<K, boolean>;
-
+  const activeFlags = getFlags(schema, previousProgress);
   const announcedKeys = emitExitsOnStop ? new Set<K>() : null;
 
   if (initialSync) {
@@ -209,18 +173,14 @@ export function observeCue<K extends string>(
 
     for (const key in activeFlags) {
       if (!activeFlags[key]) continue;
-
       announcedKeys?.add(key);
-
-      const ctx: CueEventContext = {
+      onEnter?.(key, {
         value,
         progress: previousProgress,
         wasActive: false,
         direction: "none",
         velocity,
-      };
-
-      onEnter?.(key, ctx);
+      });
       if (bus && name) bus.enter(name, key);
     }
   }
@@ -229,7 +189,7 @@ export function observeCue<K extends string>(
     const nextProgress = normalizeProgress(value, range);
     if (nextProgress === previousProgress) return;
 
-    const direction: CueDirection = nextProgress > previousProgress ? "ascending" : "descending";
+    const direction = nextProgress > previousProgress ? "ascending" : "descending";
     const entries = direction === "ascending" ? sortedAsc : sortedDesc;
     const velocity = source.getVelocity?.();
 
@@ -239,14 +199,7 @@ export function observeCue<K extends string>(
       if (prev === next) continue;
 
       activeFlags[key] = next;
-
-      const ctx: CueEventContext = {
-        value,
-        progress: nextProgress,
-        wasActive: prev,
-        direction,
-        velocity,
-      };
+      const ctx = { value, progress: nextProgress, wasActive: prev, direction, velocity };
 
       if (next) {
         announcedKeys?.add(key);
@@ -265,7 +218,6 @@ export function observeCue<K extends string>(
   return () => {
     if (stopped) return;
     stopped = true;
-
     unsubscribe();
 
     if (!emitExitsOnStop || !announcedKeys) return;
@@ -275,24 +227,9 @@ export function observeCue<K extends string>(
     const velocity = source.getVelocity?.();
 
     for (const key of announcedKeys) {
-      const ctx: CueEventContext = {
-        value,
-        progress,
-        wasActive: true,
-        direction: "none",
-        velocity,
-      };
-
-      onExit?.(key, ctx);
+      onExit?.(key, { value, progress, wasActive: true, direction: "none", velocity });
       if (bus && name) bus.exit(name, key);
     }
-
     announcedKeys.clear();
   };
-}
-
-function isCueDefinition<K extends string>(
-  value: unknown,
-): value is CueDefinition<Readonly<Record<K, number>>> {
-  return typeof value === "object" && value !== null && CUE_DEFINITION_BRAND in value;
 }

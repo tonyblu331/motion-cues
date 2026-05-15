@@ -1,79 +1,77 @@
 import { useMemo, useRef, useSyncExternalStore } from "react";
 import type { MotionValue } from "motion/react";
 
-import {
-  getInitialFlags,
-  normalizeProgress,
-  observeCue,
-  resolveCue,
-  type CueDefinition,
-  type CueRange,
-} from "./index";
+import { observeCue, type Cue } from "./index";
 
-interface ResolvedWithSignature<K extends string> {
-  readonly resolved: ReturnType<typeof resolveCue<K>>;
-  readonly signature: string;
-}
-
-function resolveWithSignature<K extends string>(
-  cueInput: Readonly<Record<K, number>> | CueDefinition<Readonly<Record<K, number>>>,
-  fallbackRange?: CueRange,
-): ResolvedWithSignature<K> {
-  const resolved = resolveCue(cueInput, fallbackRange);
-
-  if (resolved.name) {
-    return {
-      resolved,
-      signature: `${resolved.name}|${resolved.range[0]}|${resolved.range[1]}`,
-    };
-  }
-
-  let signature = `|${resolved.range[0]}|${resolved.range[1]}`;
-  for (const [key, threshold] of Object.entries(resolved.schema) as [K, number][]) {
-    signature += `|${key}:${threshold}`;
-  }
-
-  return { resolved, signature };
-}
-
-export interface UseCueStateOptions {
-  readonly range?: CueRange;
-}
-
-interface CueStore<K extends string> {
+interface Store<K extends string> {
   source: MotionValue<number>;
   signature: string;
   flags: Readonly<Record<K, boolean>>;
 }
 
+function cueSignature<K extends string>(
+  cue: Cue<Readonly<Record<K, number>>>,
+  fallbackRange?: readonly [number, number],
+): string {
+  const range = fallbackRange ?? cue.range;
+  if (cue.name) return `${cue.name}|${range[0]}|${range[1]}`;
+  let sig = `|${range[0]}|${range[1]}`;
+  for (const [key, threshold] of Object.entries(cue.schema) as [K, number][]) {
+    sig += `|${key}:${threshold}`;
+  }
+  return sig;
+}
+
+function initialFlags<K extends string>(
+  schema: Readonly<Record<K, number>>,
+  progress: number,
+): Readonly<Record<K, boolean>> {
+  const flags = {} as Record<K, boolean>;
+  for (const key in schema) {
+    flags[key] = progress >= schema[key];
+  }
+  return flags;
+}
+
+function normalize(value: number, range: readonly [number, number]): number {
+  const [start, end] = range;
+  const span = end - start;
+  if (span === 0) return value >= start ? 1 : 0;
+  return (value - start) / span;
+}
+
+export interface UseCueStateOptions {
+  readonly range?: readonly [number, number];
+}
+
 /**
  * Subscribe a React component to threshold-cue flags derived from a `MotionValue`.
  *
- * Backed by `useSyncExternalStore` — concurrent-safe, no effect cascade,
- * stable snapshot identity between threshold crossings.
+ * Backed by `useSyncExternalStore` — no `useEffect`, concurrent-safe,
+ * re-renders only on threshold flips.
  */
 export function useCueState<K extends string>(
   source: MotionValue<number>,
-  cueInput: Readonly<Record<K, number>> | CueDefinition<Readonly<Record<K, number>>>,
+  cue: Cue<Readonly<Record<K, number>>>,
   options: UseCueStateOptions = {},
 ): Readonly<Record<K, boolean>> {
   const { range: fallbackRange } = options;
-  const { resolved, signature: cueSignature } = resolveWithSignature(cueInput, fallbackRange);
+  const sig = useMemo(() => cueSignature(cue, fallbackRange), [cue, fallbackRange]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stableCue = useMemo(() => cueInput, [cueSignature]);
+  const stableCue = useMemo(() => cue, [sig]);
 
-  const storeRef = useRef<CueStore<K> | null>(null);
+  const storeRef = useRef<Store<K> | null>(null);
   if (
     storeRef.current === null ||
     storeRef.current.source !== source ||
-    storeRef.current.signature !== cueSignature
+    storeRef.current.signature !== sig
   ) {
-    const progress = normalizeProgress(source.get(), resolved.range);
+    const progress = normalize(source.get(), fallbackRange ?? cue.range);
     storeRef.current = {
       source,
-      signature: cueSignature,
-      flags: getInitialFlags(resolved.schema, progress),
+      signature: sig,
+      flags: initialFlags(cue.schema, progress),
     };
   }
 
@@ -97,10 +95,8 @@ export function useCueState<K extends string>(
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [source, stableCue, cueSignature],
+    [source, stableCue, sig],
   );
 
-  const getSnapshot = () => storeRef.current!.flags;
-
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return useSyncExternalStore(subscribe, () => storeRef.current!.flags, () => storeRef.current!.flags);
 }

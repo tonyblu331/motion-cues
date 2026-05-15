@@ -1,13 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import {
-  DEFAULT_CUE_RANGE,
-  clampProgress,
-  defineCue,
-  getInitialFlags,
-  normalizeProgress,
-  observeCue,
-  resolveCue,
-} from "../cue";
+import { defineCue, observeCue, DEFAULT_CUE_RANGE } from "../cue";
 import { createCueBus } from "../cueBus";
 
 // --- MotionValue mock factory ---
@@ -33,7 +25,7 @@ function createMockMotionValue(initialValue: number, initialVelocity?: number) {
   };
 }
 
-// --- Helpers ---
+// --- Public API tests ---
 
 describe("DEFAULT_CUE_RANGE", () => {
   test("is unit interval", () => {
@@ -53,79 +45,11 @@ describe("defineCue", () => {
     expect(cue.range).toEqual([0, 100]);
   });
 
-  test("has brand marker", () => {
+  test("has opaque brand", () => {
     const cue = defineCue("x", { k: 0.5 });
     expect(cue).toHaveProperty("name", "x");
     expect(cue).toHaveProperty("schema");
     expect(cue).toHaveProperty("range");
-  });
-});
-
-describe("resolveCue", () => {
-  test("preserves named cue range unless overridden", () => {
-    const cue = defineCue("x", { k: 0.5 }, { range: [0, 2] });
-    const r = resolveCue(cue);
-    expect(r.range).toEqual([0, 2]);
-    const r2 = resolveCue(cue, [1, 3]);
-    expect(r2.range).toEqual([1, 3]);
-  });
-
-  test("accepts raw schema with fallback range", () => {
-    const r = resolveCue({ a: 0.1 }, [10, 20]);
-    expect(r.name).toBeUndefined();
-    expect(r.schema.a).toBe(0.1);
-    expect(r.range).toEqual([10, 20]);
-  });
-});
-
-describe("normalizeProgress", () => {
-  test("maps linearly inside range", () => {
-    expect(normalizeProgress(5, [0, 10])).toBe(0.5);
-    expect(normalizeProgress(75, [50, 100])).toBe(0.5);
-  });
-
-  test("handles zero-span range", () => {
-    expect(normalizeProgress(10, [10, 10])).toBe(1);
-    expect(normalizeProgress(5, [10, 10])).toBe(0);
-  });
-
-  test("returns values outside [0,1] for out-of-range inputs", () => {
-    expect(normalizeProgress(-5, [0, 10])).toBe(-0.5);
-    expect(normalizeProgress(15, [0, 10])).toBe(1.5);
-  });
-});
-
-describe("clampProgress", () => {
-  test("saturates below 0", () => {
-    expect(clampProgress(-1)).toBe(0);
-    expect(clampProgress(-100)).toBe(0);
-  });
-
-  test("passes through [0,1]", () => {
-    expect(clampProgress(0)).toBe(0);
-    expect(clampProgress(0.5)).toBe(0.5);
-    expect(clampProgress(1)).toBe(1);
-  });
-
-  test("saturates above 1", () => {
-    expect(clampProgress(2)).toBe(1);
-    expect(clampProgress(100)).toBe(1);
-  });
-});
-
-describe("getInitialFlags", () => {
-  test("returns correct boolean map for given progress", () => {
-    const schema = { low: 0.25, mid: 0.5, high: 0.75 };
-
-    expect(getInitialFlags(schema, 0)).toEqual({ low: false, mid: false, high: false });
-    expect(getInitialFlags(schema, 0.3)).toEqual({ low: true, mid: false, high: false });
-    expect(getInitialFlags(schema, 0.6)).toEqual({ low: true, mid: true, high: false });
-    expect(getInitialFlags(schema, 1)).toEqual({ low: true, mid: true, high: true });
-  });
-
-  test("exact threshold is active", () => {
-    const schema = { a: 0.5 };
-    expect(getInitialFlags(schema, 0.5)).toEqual({ a: true });
   });
 });
 
@@ -290,6 +214,28 @@ describe("observeCue", () => {
     expect(onExit.mock.calls[0][0]).toBe("third");
     expect(onExit.mock.calls[1][0]).toBe("second");
     expect(onExit.mock.calls[2][0]).toBe("first");
+  });
+
+  test("throws in dev on non-finite threshold", () => {
+    const mv = createMockMotionValue(0);
+    const cue = defineCue("bad", { ok: 0.5, bad: NaN });
+
+    expect(() => observeCue(mv as never, cue)).toThrow("bad");
+  });
+
+  test("throws in dev on bus + unnamed cue", () => {
+    const mv = createMockMotionValue(0);
+    const bus = createCueBus();
+
+    // Raw object without the brand — simulate a non-defineCue input
+    const rawCue = {
+      name: "",
+      schema: { a: 0.5 },
+      range: [0, 1] as const,
+      // no brand
+    } as never;
+
+    expect(() => observeCue(mv as never, rawCue, { bus })).toThrow("unnamed");
   });
 });
 
