@@ -45,6 +45,67 @@ This works for one threshold. With three or four thresholds, per-element stagger
 3. **Only fires on crossings** — `onEnter` fires once when progress crosses a threshold upward. `onExit` fires once when it crosses downward. No per-frame noise.
 4. **Clean API** — `defineCue` declares thresholds by name. `observeCue` subscribes. `stop()` cleans up.
 
+## Comparison
+
+| Approach | Per-frame callbacks | Threshold bookkeeping | Direction awareness | Cleanup | Bundle cost |
+|----------|:---:|:---:|:---:|:---:|:---:|
+| `motionValue.on("change", ...)` | Every frame | Manual (per threshold) | Manual | Manual | 0 |
+| `useEffect` + state bridge | Every render | Manual | No | Automatic | 0 |
+| `useTransform` + `useMotionValueEvent` | Every frame | Manual | Manual | Manual | ~1 kB |
+| `watch` (Vue) / signal effects | Every change | Manual | No | Automatic | Varies |
+| **`motion-cues`** | **Only on crossings** | **Declarative (`defineCue`)** | **Automatic** | **`stop()`** | **~1.2 kB** |
+
+### When to Use Each
+
+| Scenario | Recommended | Why |
+|----------|-------------|-----|
+| Read current value once | `motionValue.get()` | No subscription needed |
+| Drive another `MotionValue` | `useTransform` | Built for value-to-value mapping |
+| Trigger side effects at thresholds | `motion-cues` | Fires only on crossings, not every frame |
+| Animate DOM directly every frame | `motionValue.on("change", ...)` | You need every intermediate value |
+| Conditional rendering based on animation progress | `useCueState` | Re-renders only when a threshold flips |
+| Multiple consumers of the same thresholds | `motion-cues` + `createCueBus` | One observer, many subscribers |
+
+## Performance
+
+### Allocation Profile
+
+| Phase | Allocations |
+|-------|-------------|
+| `defineCue` | 1 object (the cue definition) |
+| `observeCue` setup | 2 sorted arrays (ascending + descending) + 1 flags object |
+| Per-frame (hot path) | **0** — reuses pre-sorted arrays, no object creation |
+| Threshold crossing | 1 context object (passed to callback) |
+| `stop()` | 0 (unless `emitExitsOnStop: true`, then 1 context per active cue) |
+
+### Why Zero Per-Frame Allocation Matters
+
+A 60fps animation fires `.on("change", ...)` ~60 times per second. Over a 600ms transition, that's ~36 callbacks. If your handler creates objects, compares state, or branches on multiple thresholds, you're allocating and garbage-collecting on every frame — which can cause jank on low-end devices.
+
+`motion-cues` front-loads all work:
+
+```
+defineCue("wave", { a: 0.1, b: 0.4, c: 0.7 })
+  → sorts thresholds once: [a, b, c] (ascending) / [c, b, a] (descending)
+
+observeCue(progress, wave, { onEnter, onExit })
+  → registers ONE .on("change", ...) listener
+  → per frame: compare value against pre-sorted array, skip if unchanged
+  → fires callback ONLY when a threshold is crossed
+```
+
+### Benchmark (Conceptual)
+
+For a cue with 4 thresholds over a 600ms animation at 60fps:
+
+| Metric | `on("change", ...)` | `motion-cues` |
+|--------|---------------------|---------------|
+| Callbacks fired | ~36 | 4–8 (only crossings) |
+| Objects allocated | 36+ (per handler) | 4–8 (context objects) |
+| Threshold comparisons | 144 (4 thresholds × 36 frames) | 36 (early exit on sorted walk) |
+
+The difference is small for one cue. It compounds when you have multiple cues driving multiple elements — the stagger pattern in the examples section uses one cue with 3 thresholds across many children. With `motion-cues`, that's still one subscription.
+
 ## Quickstart
 
 ```ts
