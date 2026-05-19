@@ -189,7 +189,7 @@ export function observeCue<K extends string>(
     const nextProgress = normalizeProgress(value, range);
     if (nextProgress === previousProgress) return;
 
-    const direction = nextProgress > previousProgress ? "ascending" : "descending";
+    const direction = nextProgress > previousProgress ? ("ascending" as const) : ("descending" as const);
     const entries = direction === "ascending" ? sortedAsc : sortedDesc;
     const velocity = source.getVelocity?.();
 
