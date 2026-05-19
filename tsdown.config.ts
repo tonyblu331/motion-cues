@@ -2,12 +2,15 @@ import { defineConfig } from "tsdown";
 
 export default defineConfig({
   entry: ["src/index.ts", "src/react.ts"],
-  dts: true,
+  dts: {
+    enabled: true,
+    sourcemap: false,
+  },
   format: ["esm", "cjs"],
   deps: {
     neverBundle: ["motion", "react", "react-dom"],
   },
   minify: true,
-  sourcemap: true,
+  sourcemap: false,
   clean: true,
 });
