@@ -10,7 +10,7 @@
   "author": "Antonio Bonet",
   "repository": {
     "type": "git",
-    "url": "https://github.com/antonio-bonet/motion-cues"
+    "url": "git+https://github.com/antonio-bonet/motion-cues.git"
   },
   "files": [
     "dist",
