@@ -1,0 +1,10 @@
+{
+  "extends": "@docusaurus/tsconfig",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "motion-cues": ["../src/index.ts"],
+      "motion-cues/react": ["../src/react.ts"]
+    }
+  }
+}
