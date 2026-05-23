@@ -1,20 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { useMotionValue, useSpring, useMotionValueEvent } from 'motion/react';
+import { useMotionValue, useSpring, useTransform, useMotionValueEvent, motion } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import DemoLayout from '../../components/DemoLayout';
 
 const navCue = defineCue({
-  home: 0, search: 0.33, profile: 0.66, settings: 1,
+  compact: 0, normal: 0.3, expanded: 0.7, full: 1,
 });
 
-const tabs = ['home', 'search', 'profile', 'settings'];
+const navItems = ['Home', 'Projects', 'About', 'Contact'];
 
 export default function NavMorphDemo(): JSX.Element {
   const progress = useMotionValue(0);
   const spring = useSpring(progress, { stiffness: 200, damping: 20 });
   const [slider, setSlider] = useState(0);
-  const [activeCue, setActiveCue] = useState('home');
-  const [indicatorStyle, setIndicatorStyle] = useState({ left: '0%', width: '25%' });
+  const [activeCue, setActiveCue] = useState('compact');
+  const [activeNav, setActiveNav] = useState(0);
+
+  const navHeight = useTransform(spring, [0, 0.3, 0.7, 1], [48, 56, 72, 96]);
+  const indicatorWidth = useTransform(spring, [0, 0.3, 0.7, 1], [40, 60, 80, 100]);
+  const fontSize = useTransform(spring, [0, 0.3, 0.7, 1], [12, 14, 16, 18]);
 
   useEffect(() => {
     const unsub = observeCue(spring, navCue, {
@@ -25,52 +29,56 @@ export default function NavMorphDemo(): JSX.Element {
 
   useMotionValueEvent(progress, "change", (v) => setSlider(v));
 
-  useMotionValueEvent(spring, "change", (v) => {
-    const idx = Math.min(3, Math.floor(v * 4));
-    const frac = (v * 4) - idx;
-    setIndicatorStyle({
-      left: `${(idx + frac) * 25}%`,
-      width: `${25 + (frac > 0.5 ? (frac - 0.5) * 10 : (0.5 - frac) * 10)}%`,
-    });
-  });
-
   return (
-    <DemoLayout title="Nav Morph" description="Navigation indicator tracking progress through app states">
+    <DemoLayout title="Nav Morph" description="Navigation bar morphing with sliding active indicator">
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-        <div style={{
-          position: 'relative', borderBottom: '1px solid #1a1a1a', paddingBottom: '0.5rem',
-        }}>
-          <div style={{
-            position: 'absolute', bottom: '0', height: '2px',
-            background: '#00ff88', transition: 'none',
-            ...indicatorStyle,
-          }} />
-          <div style={{ display: 'flex', justifyContent: 'space-around' }}>
-            {tabs.map((tab) => (
-              <button key={tab} style={{
-                background: 'none', border: 'none',
-                color: activeCue === tab ? '#00ff88' : '#555',
-                fontSize: '0.8rem', textTransform: 'uppercase',
-                letterSpacing: '0.1em', cursor: 'pointer', padding: '0.5rem 1rem',
-              }}>
-                {tab}
-              </button>
-            ))}
-          </div>
-        </div>
+        <motion.div
+          style={{
+            height: navHeight,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            gap: '1.5rem', background: '#111', padding: '0 1rem',
+            position: 'relative', overflow: 'hidden',
+          }}
+        >
+          <motion.div
+            style={{
+              position: 'absolute', bottom: 0,
+              left: `${activeNav * 25}%`,
+              width: indicatorWidth,
+              height: 3,
+              background: '#00ff88',
+            }}
+          />
+          {navItems.map((item, i) => (
+            <motion.button
+              key={item}
+              onClick={() => setActiveNav(i)}
+              style={{
+                fontSize,
+                padding: '0.5rem 1rem',
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: activeNav === i ? '#00ff88' : '#555',
+                fontWeight: activeNav === i ? 500 : 400,
+                textTransform: 'uppercase', letterSpacing: '0.1em',
+              }}
+            >
+              {item}
+            </motion.button>
+          ))}
+        </motion.div>
 
         <div style={{
           padding: '3rem', textAlign: 'center',
           border: '1px solid #1a1a1a', fontSize: '1rem', color: '#aaa',
         }}>
-          {activeCue === 'home' && 'Welcome to the app'}
-          {activeCue === 'search' && 'Searching...'}
-          {activeCue === 'profile' && 'User profile'}
-          {activeCue === 'settings' && 'Settings panel'}
+          {activeCue === 'compact' && 'Compact navigation bar'}
+          {activeCue === 'normal' && 'Standard navigation'}
+          {activeCue === 'expanded' && 'Expanded with more space'}
+          {activeCue === 'full' && 'Full-size navigation'}
         </div>
 
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {tabs.map((key) => (
+          {Object.keys(navCue).map((key) => (
             <span key={key} style={{
               padding: '0.25rem 0.75rem',
               background: activeCue === key ? '#00ff88' : 'transparent',

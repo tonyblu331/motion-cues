@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useMotionValue, useSpring, useMotionValueEvent } from 'motion/react';
+import { useMotionValue, useSpring, useTransform, useMotionValueEvent, motion } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import DemoLayout from '../../components/DemoLayout';
 
@@ -14,9 +14,6 @@ export default function CardStackDemo(): JSX.Element {
   const spring = useSpring(progress, { stiffness: 200, damping: 20 });
   const [slider, setSlider] = useState(0);
   const [activeCue, setActiveCue] = useState('spread');
-  const [transforms, setTransforms] = useState(
-    colors.map((_, i) => ({ y: i * 60, rotateX: 0, rotateZ: 0, scale: 1 }))
-  );
 
   useEffect(() => {
     const unsub = observeCue(spring, stackCue, {
@@ -27,40 +24,27 @@ export default function CardStackDemo(): JSX.Element {
 
   useMotionValueEvent(progress, "change", (v) => setSlider(v));
 
-  useMotionValueEvent(spring, "change", (v) => {
-    setTransforms(colors.map((_, i) => {
-      const t = Math.min(1, Math.max(0, v));
-      const y = t < 0.5
-        ? i * 60 * (1 - t / 0.5) + i * 30 * (t / 0.5)
-        : i * 30 * (1 - (t - 0.5) / 0.5);
-      const rz = t < 0.5
-        ? (i - 1.5) * 3 * (t / 0.5)
-        : (i - 1.5) * 3 * (1 - (t - 0.5) / 0.5);
-      const rx = t < 0.5
-        ? -(i + 1) * 5 * (t / 0.5)
-        : -(i + 1) * 5 * (1 - (t - 0.5) / 0.5);
-      const s = t < 0.5
-        ? 1 - (0.05 + i * 0.02) * (t / 0.5)
-        : 0.95 - i * 0.02 + (0.05 + i * 0.02) * ((t - 0.5) / 0.5);
-      return { y: Math.round(y), rotateX: Math.round(rx), rotateZ: Math.round(rz), scale: Math.max(0.8, s) };
-    }));
-  });
-
   return (
     <DemoLayout title="Card Stack" description="3D spatial choreography with depth and rotation">
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
         <div style={{ perspective: '800px', width: '200px', height: '280px', position: 'relative' }}>
           {colors.map((color, i) => (
-            <div key={i} style={{
-              position: 'absolute', width: '180px', height: '240px',
-              background: color, left: '10px', top: '20px',
-              borderRadius: '8px', boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
-              transform: `translateY(${transforms[i].y}px) rotateX(${transforms[i].rotateX}deg) rotateZ(${transforms[i].rotateZ}deg) scale(${transforms[i].scale})`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: '#fff', fontSize: '1.5rem', fontWeight: 'bold',
-            }}>
+            <motion.div
+              key={i}
+              style={{
+                position: 'absolute', width: '180px', height: '240px',
+                background: color, left: '10px', top: '20px',
+                borderRadius: '8px', boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: '#fff', fontSize: '1.5rem', fontWeight: 'bold',
+                y: useTransform(spring, [0, 0.5, 1], [i * 60, i * 30, 0]),
+                rotateX: useTransform(spring, [0, 0.5, 1], [0, -(i + 1) * 5, 0]),
+                rotateZ: useTransform(spring, [0, 0.5, 1], [0, (i - 1.5) * 3, 0]),
+                scale: useTransform(spring, [0, 0.5, 1], [1, 0.95 - i * 0.02, 1]),
+              }}
+            >
               {i + 1}
-            </div>
+            </motion.div>
           ))}
         </div>
 

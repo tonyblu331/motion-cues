@@ -37,17 +37,6 @@
   --ifm-alert-border-color: #00ff88;
 }
 
-[data-theme='dark'] {
-  --ifm-color-primary: #00ff88;
-  --ifm-color-primary-dark: #00cc6a;
-  --ifm-color-primary-darker: #00b35c;
-  --ifm-color-primary-darkest: #00994e;
-  --ifm-color-primary-light: #33ff9f;
-  --ifm-color-primary-lighter: #4cffaa;
-  --ifm-color-primary-lightest: #66ffb5;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 255, 136, 0.1);
-}
-
 body {
   background: #0d0d0d;
   font-size: 0.9rem;

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useMotionValue, useSpring, useMotionValueEvent } from 'motion/react';
+import { useMotionValue, useSpring, useTransform, useMotionValueEvent, motion } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import DemoLayout from '../../components/DemoLayout';
 
@@ -7,18 +7,20 @@ const dashCue = defineCue({
   idle: 0, active: 0.3, busy: 0.7, peak: 1,
 });
 
-const points = Array.from({ length: 32 }, (_, i) => Math.sin(i * 0.5) * 0.5 + 0.5);
+const data = Array.from({ length: 32 }, (_, i) => Math.sin(i * 0.5) * 0.5 + 0.5);
 
-function Sparkline({ val, color }: { val: number; color: string }) {
-  const path = points.map((v, i) => {
-    const x = (i / 31) * 200;
-    const y = 40 - v * 30 * val;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
+function Sparkline({ spring, color }: { spring: ReturnType<typeof useSpring>; color: string }) {
+  const pointsMV = useTransform(spring, (v) =>
+    data.map((p, i) => {
+      const x = (i / 31) * 200;
+      const y = 40 - p * 30 * v;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ')
+  );
 
   return (
     <svg width="200" height="50">
-      <polyline points={path} fill="none" stroke={color} strokeWidth="1.5" />
+      <motion.polyline points={pointsMV} fill="none" stroke={color} strokeWidth="1.5" />
     </svg>
   );
 }
@@ -26,6 +28,12 @@ function Sparkline({ val, color }: { val: number; color: string }) {
 const statusColors: Record<string, string> = {
   idle: '#666', active: '#00ff88', busy: '#ffaa00', peak: '#ff4444',
 };
+
+const metrics = [
+  { label: 'cpu', color: '#00ff88' },
+  { label: 'mem', color: '#6366f1' },
+  { label: 'net', color: '#ffaa00' },
+];
 
 export default function DashboardDemo(): JSX.Element {
   const progress = useMotionValue(0);
@@ -54,19 +62,13 @@ export default function DashboardDemo(): JSX.Element {
           {activeCue}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
-          {[
-            { label: 'cpu', color: '#00ff88' },
-            { label: 'mem', color: '#6366f1' },
-            { label: 'net', color: '#ffaa00' },
-          ].map((m) => (
-            <div key={m.label} style={{
-              padding: '1rem', border: '1px solid #1a1a1a',
-            }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+          {metrics.map((m) => (
+            <div key={m.label} style={{ padding: '1rem', border: '1px solid #1a1a1a' }}>
               <div style={{ marginBottom: '0.5rem', fontSize: '0.75rem', textTransform: 'uppercase', color: '#555' }}>
                 {m.label}
               </div>
-              <Sparkline val={slider} color={m.color} />
+              <Sparkline spring={spring} color={m.color} />
             </div>
           ))}
         </div>

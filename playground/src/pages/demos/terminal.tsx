@@ -11,7 +11,7 @@ const lines = [
   { cue: 'init', text: '$ initializing system...' },
   { cue: 'loading', text: '> Loading modules... done' },
   { cue: 'processing', text: '> Processing data... done' },
-  { cue: 'complete', text: 'System ready.' },
+  { cue: 'complete', text: '> System ready.' },
 ];
 
 export default function TerminalDemo(): JSX.Element {
