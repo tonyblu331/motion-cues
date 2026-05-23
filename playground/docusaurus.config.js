@@ -59,12 +59,16 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
-      // Replace with your project's social card
-      image: 'img/docusaurus-social-card.jpg',
+      colorMode: {
+        defaultMode: 'dark',
+        disableSwitch: false,
+        respectPrefersColorScheme: false,
+      },
+      image: 'img/logo.svg',
       navbar: {
-        title: 'Motion Cues',
+        title: 'motion-cues',
         logo: {
-          alt: 'Motion Cues Logo',
+          alt: 'Motion Cues',
           src: 'img/logo.svg',
         },
         items: [
@@ -97,13 +101,13 @@ const config = {
                 to: '/docs/intro',
               },
               {
-                label: 'API Reference',
+                label: 'API',
                 to: '/docs/api/defineCue',
               },
             ],
           },
           {
-            title: 'Community',
+            title: 'More',
             items: [
               {
                 label: 'GitHub',
@@ -112,10 +116,10 @@ const config = {
             ],
           },
         ],
-        copyright: `Built with ❤️ by Antonio Bonet`,
+        copyright: `motion-cues · 0.1.0`,
       },
       prism: {
-        theme: prismThemes.github,
+        theme: prismThemes.dracula,
         darkTheme: prismThemes.dracula,
       },
     }),

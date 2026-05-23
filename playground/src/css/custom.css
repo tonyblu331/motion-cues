@@ -1,64 +1,103 @@
-/**
- * Custom CSS for Motion Cues Playground
- */
-
 :root {
-  --ifm-color-primary: #6366f1;
-  --ifm-color-primary-dark: #4f46e5;
-  --ifm-color-primary-darker: #4338ca;
-  --ifm-color-primary-darkest: #3730a3;
-  --ifm-color-primary-light: #818cf8;
-  --ifm-color-primary-lighter: #a5b4fc;
-  --ifm-color-primary-lightest: #c7d2fe;
-  --ifm-code-font-size: 95%;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+  --ifm-color-primary: #00ff88;
+  --ifm-color-primary-dark: #00cc6a;
+  --ifm-color-primary-darker: #00b35c;
+  --ifm-color-primary-darkest: #00994e;
+  --ifm-color-primary-light: #33ff9f;
+  --ifm-color-primary-lighter: #4cffaa;
+  --ifm-color-primary-lightest: #66ffb5;
+  --ifm-code-font-size: 90%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 255, 136, 0.1);
+  --ifm-background-color: #0d0d0d;
+  --ifm-background-surface-color: #111;
+  --ifm-navbar-background-color: #0d0d0d;
+  --ifm-footer-background-color: #0a0a0a;
+  --ifm-toc-border-color: #1a1a1a;
+  --ifm-hr-border-color: #1a1a1a;
+  --ifm-color-emphasis-200: #1a1a1a;
+  --ifm-color-emphasis-300: #222;
+  --ifm-color-emphasis-400: #333;
+  --ifm-color-emphasis-500: #444;
+  --ifm-color-emphasis-600: #666;
+  --ifm-color-emphasis-700: #888;
+  --ifm-color-emphasis-800: #aaa;
+  --ifm-color-emphasis-900: #ccc;
+  --ifm-color-emphasis-1000: #fff;
+  --ifm-font-family-base: 'Geist Mono', 'JetBrains Mono', 'Fira Code', monospace;
+  --ifm-heading-font-family: 'Geist', 'Inter', -apple-system, sans-serif;
+  --ifm-heading-color: #fff;
+  --ifm-font-color-base: #ccc;
+  --ifm-link-color: #00ff88;
+  --ifm-link-decoration: none;
+  --ifm-navbar-link-hover-color: #00ff88;
+  --ifm-menu-color-active: #00ff88;
+  --ifm-table-border-color: #1a1a1a;
+  --ifm-code-background: #1a1a1a;
+  --ifm-pre-background: #0a0a0a;
+  --ifm-alert-border-color: #00ff88;
 }
 
 [data-theme='dark'] {
-  --ifm-color-primary: #818cf8;
-  --ifm-color-primary-dark: #6366f1;
-  --ifm-color-primary-darker: #4f46e5;
-  --ifm-color-primary-darkest: #4338ca;
-  --ifm-color-primary-light: #a5b4fc;
-  --ifm-color-primary-lighter: #c7d2fe;
-  --ifm-color-primary-lightest: #e0e7ff;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+  --ifm-color-primary: #00ff88;
+  --ifm-color-primary-dark: #00cc6a;
+  --ifm-color-primary-darker: #00b35c;
+  --ifm-color-primary-darkest: #00994e;
+  --ifm-color-primary-light: #33ff9f;
+  --ifm-color-primary-lighter: #4cffaa;
+  --ifm-color-primary-lightest: #66ffb5;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 255, 136, 0.1);
 }
 
-/* Demo card hover effect */
-.card-demo:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+body {
+  background: #0d0d0d;
+  font-size: 0.9rem;
 }
 
-/* Range input styling */
+h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
+h2 { font-size: 1.35rem; letter-spacing: -0.01em; }
+
+.navbar { border-bottom: 1px solid #1a1a1a; box-shadow: none; }
+.navbar__link--active { color: #00ff88 !important; }
+.navbar__brand { font-weight: 500; }
+.navbar__logo img { filter: brightness(0) invert(1); }
+
+.footer { border-top: 1px solid #1a1a1a; font-size: 0.8rem; }
+
+.table-of-contents { border-left-color: #1a1a1a; }
+.table-of-contents__link--active { color: #00ff88; }
+.pagination-nav__link { border-color: #1a1a1a; }
+.pagination-nav__link:hover { border-color: #00ff88; }
+
+a:hover { text-decoration: none; color: #33ff9f; }
+code { border-color: #222; }
+pre { border: 1px solid #1a1a1a; }
+blockquote { border-left-color: #00ff88; }
+
 input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
-  background: var(--ifm-color-emphasis-200);
-  border-radius: 3px;
+  height: 4px;
+  background: #1a1a1a;
+  border-radius: 2px;
   outline: none;
 }
 
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--ifm-color-primary);
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: #00ff88;
   cursor: pointer;
-  border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  border: none;
 }
 
 input[type='range']::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--ifm-color-primary);
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: #00ff88;
   cursor: pointer;
-  border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  border: none;
 }
