@@ -50,9 +50,10 @@ jobs:
         run: |
           $pkg = Get-Content package.json -Raw | ConvertFrom-Json
           $pkg.name = '@tonyblu331/motion-cues'
+          $pkg.publishConfig = @{ registry = 'https://npm.pkg.github.com'; access = 'public' }
           $pkg | ConvertTo-Json -Depth 10 | Set-Content package.json
         shell: pwsh
       - name: Publish to GitHub Packages
-        run: pnpm publish --no-git-checks --registry https://npm.pkg.github.com
+        run: pnpm publish --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
