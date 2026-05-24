@@ -1,12 +1,11 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
-import { animate, type AnimationPlaybackControls } from 'motion/react'
+import { animate, type AnimationPlaybackControls, type MotionValue } from 'motion/react'
 
-export function useAutoPlay(progress: { set: (v: number) => void }, opts?: { duration?: number }) {
+export function useAutoPlay(progress: MotionValue<number>, opts?: { duration?: number }) {
   const duration = opts?.duration ?? 4000
   const containerRef = useRef<HTMLDivElement>(null)
   const animRef = useRef<AnimationPlaybackControls | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [isInView, setIsInView] = useState(false)
   const pauseRef = useRef(false)
 
   const stop = useCallback(() => {
@@ -17,8 +16,8 @@ export function useAutoPlay(progress: { set: (v: number) => void }, opts?: { dur
 
   const start = useCallback(() => {
     stop()
-    progress.set(0)
-    const controls = animate(progress as Parameters<typeof animate>[0], 1, {
+    const from = progress.get()
+    const controls = animate(progress, [from, 1], {
       duration: duration / 2,
       repeat: Infinity,
       repeatType: 'mirror',
@@ -45,14 +44,10 @@ export function useAutoPlay(progress: { set: (v: number) => void }, opts?: { dur
     const observer = new IntersectionObserver(
       ([entry]) => {
         const visible = entry.isIntersecting
-        setIsInView(visible)
-        if (visible && !pauseRef.current) {
-          start()
-        } else if (!visible) {
-          stop()
-        }
+        if (visible && !pauseRef.current) start()
+        else if (!visible) stop()
       },
-      { threshold: 0.3 },
+      { threshold: 0.2 },
     )
 
     observer.observe(el)
@@ -60,10 +55,8 @@ export function useAutoPlay(progress: { set: (v: number) => void }, opts?: { dur
   }, [start, stop])
 
   useEffect(() => {
-    return () => {
-      animRef.current?.stop()
-    }
+    return () => animRef.current?.stop()
   }, [])
 
-  return { isPlaying, toggle, containerRef, isInView }
+  return { isPlaying, toggle, containerRef }
 }

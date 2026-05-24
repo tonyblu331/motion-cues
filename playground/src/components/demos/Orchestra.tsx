@@ -87,25 +87,6 @@ export default function Orchestra() {
           />
         </svg>
 
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {Object.keys(orchestraCue).map((key) => (
-            <span
-              key={key}
-              style={{
-                padding: '0.25rem 0.75rem',
-                borderRadius: '999px',
-                background: activeCue === key ? statusColors[key] : 'transparent',
-                color: activeCue === key ? '#fff' : '#888',
-                border: `1px solid ${activeCue === key ? statusColors[key] : '#333'}`,
-                fontSize: '0.875rem',
-                textTransform: 'capitalize',
-              }}
-            >
-              {key}
-            </span>
-          ))}
-        </div>
-
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>
