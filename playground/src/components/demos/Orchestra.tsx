@@ -1,12 +1,13 @@
 import { useState, useMemo } from 'react';
-import { useMotionValue, useSpring, motion, useTransform } from 'motion/react';
+import { useMotionValue, useSpring, LazyMotion, m, domAnimation, useTransform } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
 
 const orchestraCue = defineCue("orchestra", { calm: 0, building: 0.3, intense: 0.6, climax: 1 });
 
 const generateParticles = () =>
-  Array.from({ length: 24 }, () => ({
+  Array.from({ length: 24 }, (_, id) => ({
+    id,
     x: Math.random() * 300,
     y: Math.random() * 300,
     size: 2 + Math.random() * 4,
@@ -40,48 +41,50 @@ export default function Orchestra() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
-      <svg width="300" height="300" style={{ overflow: 'visible' }}>
-        {[0, 1, 2].map((i) => (
-          <motion.circle
-            key={i} cx="150" cy="150" r={ringRadius}
-            fill="none" stroke={statusColors[activeCue]}
-            strokeWidth={2 - i * 0.5} opacity={0.6 - i * 0.15} />
-        ))}
+    <LazyMotion features={domAnimation}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
+        <svg width="300" height="300" style={{ overflow: 'visible' }}>
+          {[0, 1, 2].map((i) => (
+            <m.circle
+              key={`ring${i}`} cx="150" cy="150" r={ringRadius}
+              fill="none" stroke={statusColors[activeCue]}
+              strokeWidth={2 - i * 0.5} opacity={0.6 - i * 0.15} />
+          ))}
 
-        {particles.map((p, i) => (
-          <motion.circle
-            key={i} cx={p.x} cy={p.y} r={p.size}
-            fill={statusColors[activeCue]}
-            style={{ opacity: particleOpacity, scale: particleScale }} />
-        ))}
+          {particles.map((p) => (
+            <m.circle
+              key={p.id} cx={p.x} cy={p.y} r={p.size}
+              fill={statusColors[activeCue]}
+              style={{ opacity: particleOpacity, scale: particleScale }} />
+          ))}
 
-        <motion.polyline
-          points={waveformPoints.map((wp) => `${wp.x},${wp.baseY}`).join(' ')}
-          fill="none" stroke={statusColors[activeCue]} strokeWidth="2" />
-      </svg>
+          <m.polyline
+            points={waveformPoints.map((wp) => `${wp.x},${wp.baseY}`).join(' ')}
+            fill="none" stroke={statusColors[activeCue]} strokeWidth="2" />
+        </svg>
 
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
-        {Object.keys(orchestraCue).map((key) => (
-          <span key={key} style={{
-            padding: '0.25rem 0.75rem', borderRadius: '999px',
-            background: activeCue === key ? statusColors[key] : 'transparent',
-            color: activeCue === key ? '#fff' : '#888',
-            border: `1px solid ${activeCue === key ? statusColors[key] : '#333'}`,
-            fontSize: '0.875rem', textTransform: 'capitalize',
-          }}>
-            {key}
-          </span>
-        ))}
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {Object.keys(orchestraCue).map((key) => (
+            <span key={key} style={{
+              padding: '0.25rem 0.75rem', borderRadius: '999px',
+              background: activeCue === key ? statusColors[key] : 'transparent',
+              color: activeCue === key ? '#fff' : '#888',
+              border: `1px solid ${activeCue === key ? statusColors[key] : '#333'}`,
+              fontSize: '0.875rem', textTransform: 'capitalize',
+            }}>
+              {key}
+            </span>
+          ))}
+        </div>
+
+        <Slider progress={progress} />
       </div>
-
-      <Slider progress={progress} />
-    </div>
+    </LazyMotion>
   );
 }
 
 function Slider({ progress }: { progress: ReturnType<typeof useMotionValue> }) {
   const [val, setVal] = useState(0);
   useMountEffect(() => progress.on('change', setVal));
-  return <input type="range" min="0" max="1" step="0.001" value={val} onChange={(e) => progress.set(parseFloat(e.target.value))} style={{ width: '100%', maxWidth: '400px' }} />;
+  return <input type="range" min="0" max="1" step="0.001" value={val} onChange={(e) => progress.set(parseFloat(e.target.value))} style={{ width: '100%', maxWidth: '400px' }} aria-label="Orchestra progress" />;
 }

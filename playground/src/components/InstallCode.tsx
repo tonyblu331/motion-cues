@@ -12,11 +12,10 @@ export default function InstallCode() {
   };
 
   return (
-    <div class="install-code" onClick={copy} role="button" tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && copy()}>
-      <span class="prompt">$</span>
+    <button type="button" className="install-code" onClick={copy}>
+      <span className="prompt">$</span>
       <span>npm install motion-cues</span>
-      <span class="copy">{copied ? 'copied!' : 'copy'}</span>
-    </div>
+      <span className="copy">{copied ? 'copied!' : 'copy'}</span>
+    </button>
   );
 }

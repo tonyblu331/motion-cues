@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMotionValue, useSpring, useTransform, motion } from 'motion/react';
+import { useMotionValue, useSpring, useTransform, LazyMotion, m, domAnimation } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
 
@@ -28,22 +28,24 @@ export default function ShapeMorph() {
   const opacity = useTransform(spring, [0, 0.05, 0.95, 1], [0.5, 1, 1, 0.5]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
-      <motion.svg width="200" height="200" viewBox="0 0 100 100" style={{ opacity }}>
-        <motion.path d={path} fill="none" stroke="#00ff88" strokeWidth="2" transition={{ duration: 0.3 }} />
-      </motion.svg>
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
-        {pathKeys.map((key) => (
-          <span key={key} style={{ padding: '0.25rem 0.75rem', borderRadius: '999px', background: activeCue === key ? '#00ff88' : 'transparent', color: activeCue === key ? '#000' : '#888', border: `1px solid ${activeCue === key ? '#00ff88' : '#333'}`, fontSize: '0.875rem', textTransform: 'capitalize' }}>{key}</span>
-        ))}
+    <LazyMotion features={domAnimation}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
+        <m.svg width="200" height="200" viewBox="0 0 100 100" style={{ opacity }}>
+          <m.path d={path} fill="none" stroke="#00ff88" strokeWidth="2" transition={{ duration: 0.3 }} />
+        </m.svg>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {pathKeys.map((key) => (
+            <span key={key} style={{ padding: '0.25rem 0.75rem', borderRadius: '999px', background: activeCue === key ? '#00ff88' : 'transparent', color: activeCue === key ? '#000' : '#888', border: `1px solid ${activeCue === key ? '#00ff88' : '#333'}`, fontSize: '0.875rem', textTransform: 'capitalize' }}>{key}</span>
+          ))}
+        </div>
+        <Slider progress={progress} />
       </div>
-      <Slider progress={progress} />
-    </div>
+    </LazyMotion>
   );
 }
 
 function Slider({ progress }: { progress: ReturnType<typeof useMotionValue> }) {
   const [val, setVal] = useState(0);
   useMountEffect(() => progress.on('change', setVal));
-  return <input type="range" min="0" max="1" step="0.001" value={val} onChange={(e) => progress.set(parseFloat(e.target.value))} style={{ width: '100%', maxWidth: '400px' }} />;
+  return <input type="range" min="0" max="1" step="0.001" value={val} onChange={(e) => progress.set(parseFloat(e.target.value))} style={{ width: '100%', maxWidth: '400px' }} aria-label="Shape morph progress" />;
 }
