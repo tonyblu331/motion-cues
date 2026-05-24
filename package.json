@@ -2,7 +2,7 @@
   "name": "motion-cues",
   "version": "0.1.0",
   "description": "Threshold-based event detection for Motion MotionValue animations. Fire callbacks only on crossings, zero per-frame overhead.",
-  "homepage": "https://github.com/antonio-bonet/motion-cues#readme",
+  "homepage": "https://tonyblu331.github.io/motion-cues/",
   "bugs": {
     "url": "https://github.com/antonio-bonet/motion-cues/issues"
   },
@@ -47,7 +47,8 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "scripts": {
     "build": "tsdown",
