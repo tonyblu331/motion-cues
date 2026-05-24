@@ -3,7 +3,7 @@ import { useMotionValue, useSpring } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import DemoLayout from '../../components/DemoLayout';
 
-const dashboardCue = defineCue({
+const dashboardCue = defineCue("dashboard", {
   idle: 0, active: 0.3, busy: 0.7, peak: 1,
 });
 

@@ -3,7 +3,7 @@ import { useMotionValue, useSpring, useTransform, motion } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import DemoLayout from '../../components/DemoLayout';
 
-const morphCue = defineCue({
+const morphCue = defineCue("morph", {
   circle: 0, square: 0.33, triangle: 0.66,
 });
 

@@ -3,7 +3,7 @@ import { useMotionValue, useSpring, motion, useTransform } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import DemoLayout from '../../components/DemoLayout';
 
-const stackCue = defineCue({
+const stackCue = defineCue("stack", {
   spread: 0, fanned: 0.5, stacked: 1,
 });
 

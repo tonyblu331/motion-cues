@@ -23,7 +23,7 @@ import { defineCue, observeCue } from 'motion-cues';
 import { useMotionValue, useSpring } from 'motion/react';
 
 // 1. Define a cue schema
-const myCue = defineCue({
+const myCue = defineCue("progress", {
   start: 0,
   mid: 0.5,
   end: 1,

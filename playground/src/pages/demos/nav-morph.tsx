@@ -3,7 +3,7 @@ import { useMotionValue, useSpring, motion, useTransform } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import DemoLayout from '../../components/DemoLayout';
 
-const navCue = defineCue({
+const navCue = defineCue("nav", {
   compact: 0, normal: 0.3, expanded: 0.7, full: 1,
 });
 

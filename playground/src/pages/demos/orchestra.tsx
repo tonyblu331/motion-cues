@@ -3,7 +3,7 @@ import { useMotionValue, useSpring, motion, useTransform } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import DemoLayout from '../../components/DemoLayout';
 
-const orchestraCue = defineCue({
+const orchestraCue = defineCue("orchestra", {
   calm: 0, building: 0.3, intense: 0.6, climax: 1,
 });
 

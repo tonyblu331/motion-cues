@@ -3,7 +3,7 @@ import { useMotionValue, useSpring } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import DemoLayout from '../../components/DemoLayout';
 
-const terminalCue = defineCue({
+const terminalCue = defineCue("terminal", {
   init: 0, loading: 0.2, processing: 0.5, complete: 0.8,
 });
 
