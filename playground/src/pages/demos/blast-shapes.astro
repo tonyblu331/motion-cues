@@ -1,0 +1,11 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import DemoWrapper from '../../components/demos/DemoWrapper';
+import BlastShapes from '../../components/demos/BlastShapes';
+---
+
+<DemoLayout title="Blast Shapes Demo" description="Interactive shape field with shockwave rings, proximity morphing, and drag physics">
+  <DemoWrapper title="Blast Shapes" description="Interactive shape field with shockwave rings, proximity morphing, and drag physics">
+    <BlastShapes client:load />
+  </DemoWrapper>
+</DemoLayout>

@@ -2,68 +2,110 @@ import { useState } from 'react';
 import { useMotionValue, useSpring, LazyMotion, m, domAnimation, useTransform } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
+import { useAutoPlay } from '../../hooks/useAutoPlay';
+import DemoControls from './DemoControls';
 
-const stackCue = defineCue("stack", { spread: 0, fanned: 0.5, stacked: 1 });
+const stackCue = defineCue("stack", {
+  spread: 0,
+  fanned: 0.5,
+  stacked: 1,
+});
+
 const cardColors = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b'];
+
+const cardConfigs = [
+  { y: [0, 0, 0], rotateX: [0, -5, 0], rotateZ: [0, -4.5, 0], scale: [1, 0.95, 1] },
+  { y: [60, 30, 0], rotateX: [0, -10, 0], rotateZ: [0, -1.5, 0], scale: [1, 0.93, 1] },
+  { y: [120, 60, 0], rotateX: [0, -15, 0], rotateZ: [0, 1.5, 0], scale: [1, 0.91, 1] },
+  { y: [180, 90, 0], rotateX: [0, -20, 0], rotateZ: [0, 4.5, 0], scale: [1, 0.89, 1] },
+];
 
 export default function CardStack() {
   const progress = useMotionValue(0);
   const spring = useSpring(progress, { stiffness: 200, damping: 20 });
   const [activeCue, setActiveCue] = useState('spread');
 
-  useMountEffect(() => observeCue(spring, stackCue, { onEnter: (key) => setActiveCue(key) }));
+  const { isPlaying, toggle, containerRef } = useAutoPlay(progress);
 
-  const c0y = useTransform(spring, [0, 0.5, 1], [0, 0, 0]);
-  const c0rx = useTransform(spring, [0, 0.5, 1], [0, -5, 0]);
-  const c0rz = useTransform(spring, [0, 0.5, 1], [0, -4.5, 0]);
-  const c0s = useTransform(spring, [0, 0.5, 1], [1, 0.95, 1]);
-  const c1y = useTransform(spring, [0, 0.5, 1], [60, 30, 0]);
-  const c1rx = useTransform(spring, [0, 0.5, 1], [0, -10, 0]);
-  const c1rz = useTransform(spring, [0, 0.5, 1], [0, -1.5, 0]);
-  const c1s = useTransform(spring, [0, 0.5, 1], [1, 0.93, 1]);
-  const c2y = useTransform(spring, [0, 0.5, 1], [120, 60, 0]);
-  const c2rx = useTransform(spring, [0, 0.5, 1], [0, -15, 0]);
-  const c2rz = useTransform(spring, [0, 0.5, 1], [0, 1.5, 0]);
-  const c2s = useTransform(spring, [0, 0.5, 1], [1, 0.91, 1]);
-  const c3y = useTransform(spring, [0, 0.5, 1], [180, 90, 0]);
-  const c3rx = useTransform(spring, [0, 0.5, 1], [0, -20, 0]);
-  const c3rz = useTransform(spring, [0, 0.5, 1], [0, 4.5, 0]);
-  const c3s = useTransform(spring, [0, 0.5, 1], [1, 0.89, 1]);
+  useMountEffect(() => observeCue(spring, stackCue, {
+    onEnter: (key) => setActiveCue(key),
+  }));
 
-  const cardTransforms = [
-    { y: c0y, rotateX: c0rx, rotateZ: c0rz, scale: c0s },
-    { y: c1y, rotateX: c1rx, rotateZ: c1rz, scale: c1s },
-    { y: c2y, rotateX: c2rx, rotateZ: c2rz, scale: c2s },
-    { y: c3y, rotateX: c3rx, rotateZ: c3rz, scale: c3s },
-  ];
+  const transforms = cardConfigs.map((c) => ({
+    y: useTransform(spring, [0, 0.5, 1], c.y),
+    rotateX: useTransform(spring, [0, 0.5, 1], c.rotateX),
+    rotateZ: useTransform(spring, [0, 0.5, 1], c.rotateZ),
+    scale: useTransform(spring, [0, 0.5, 1], c.scale),
+  }));
 
   return (
     <LazyMotion features={domAnimation}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
-        <div style={{ perspective: '800px', width: '200px', height: '280px', position: 'relative' }}>
+      <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
+        <div
+          style={{
+            perspective: '800px',
+            width: '200px',
+            height: '280px',
+            position: 'relative',
+          }}
+        >
           {cardColors.map((color, i) => (
-            <div key={color} style={{ position: 'absolute', width: '180px', height: '240px', borderRadius: '12px', background: color, left: '10px', top: '20px', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
-              <m.div style={{
-                ...cardTransforms[i],
-                width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#fff', fontSize: '1.5rem', fontWeight: 'bold',
-              }}>{i + 1}</m.div>
+            <div
+              key={color}
+              style={{
+                position: 'absolute',
+                width: '180px',
+                height: '240px',
+                borderRadius: '12px',
+                background: color,
+                left: '10px',
+                top: '20px',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
+              }}
+            >
+              <m.div
+                style={{
+                  y: transforms[i].y,
+                  rotateX: transforms[i].rotateX,
+                  rotateZ: transforms[i].rotateZ,
+                  scale: transforms[i].scale,
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#fff',
+                  fontSize: '1.5rem',
+                  fontWeight: 'bold',
+                }}
+              >
+                {i + 1}
+              </m.div>
             </div>
           ))}
         </div>
+
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           {['spread', 'fanned', 'stacked'].map((key) => (
-            <span key={key} style={{ padding: '0.25rem 0.75rem', borderRadius: '999px', background: activeCue === key ? '#00ff88' : 'transparent', color: activeCue === key ? '#000' : '#888', border: `1px solid ${activeCue === key ? '#00ff88' : '#333'}`, fontSize: '0.875rem', textTransform: 'capitalize' }}>{key}</span>
+            <span
+              key={key}
+              style={{
+                padding: '0.25rem 0.75rem',
+                borderRadius: '999px',
+                background: activeCue === key ? '#00ff88' : 'transparent',
+                color: activeCue === key ? '#000' : '#888',
+                border: `1px solid ${activeCue === key ? '#00ff88' : '#333'}`,
+                fontSize: '0.875rem',
+                textTransform: 'capitalize',
+              }}
+            >
+              {key}
+            </span>
           ))}
         </div>
-        <Slider progress={progress} />
+
+        <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>
   );
-}
-
-function Slider({ progress }: { progress: ReturnType<typeof useMotionValue> }) {
-  const [val, setVal] = useState(0);
-  useMountEffect(() => progress.on('change', setVal));
-  return <input type="range" min="0" max="1" step="0.001" value={val} onChange={(e) => progress.set(parseFloat(e.target.value))} style={{ width: '100%', maxWidth: '400px' }} aria-label="Card stack progress" />;
 }

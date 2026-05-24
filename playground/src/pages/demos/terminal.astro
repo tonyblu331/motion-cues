@@ -1,0 +1,11 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import DemoWrapper from '../../components/demos/DemoWrapper';
+import Terminal from '../../components/demos/Terminal';
+---
+
+<DemoLayout title="Terminal Demo" description="Sequential cue-driven output with phase indicators">
+  <DemoWrapper title="Terminal" description="Sequential cue-driven output with phase indicators">
+    <Terminal client:load />
+  </DemoWrapper>
+</DemoLayout>

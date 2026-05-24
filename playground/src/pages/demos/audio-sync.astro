@@ -1,0 +1,11 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import DemoWrapper from '../../components/demos/DemoWrapper';
+import AudioSync from '../../components/demos/AudioSync';
+---
+
+<DemoLayout title="Audio Sync Demo" description="Real-time FFT spectrum analyser synced to chord progression">
+  <DemoWrapper title="Audio Sync" description="Real-time FFT spectrum analyser synced to chord progression">
+    <AudioSync client:load />
+  </DemoWrapper>
+</DemoLayout>
