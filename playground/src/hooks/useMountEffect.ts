@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export function useMountEffect(effect: () => void | (() => void)) {
-  useEffect(effect, []);
+  const ref = useRef(effect);
+  ref.current = effect;
+  useEffect(() => ref.current(), []);
 }
