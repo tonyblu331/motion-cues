@@ -14,24 +14,25 @@ interface DemoDef {
   id: string
   title: string
   desc: string
+  span: number
   component: FC
   code: string
 }
 
 const demos: DemoDef[] = [
-  { id: 'health-bar', title: 'FPS Health Bar', desc: 'Segmented shield and health bars with motion-driven heartbeat and explosion effects', component: lazy(() => import('./HealthBar')), code: healthBarCode },
-  { id: 'blast-shapes', title: 'Blast Shapes', desc: 'Interactive shape field with shockwave rings, proximity morphing, and drag physics', component: lazy(() => import('./BlastShapes')), code: blastShapesCode },
-  { id: 'audio-sync', title: 'Audio Sync', desc: 'Cue-driven orchestration of visual voices synced to live audio FFT', component: lazy(() => import('./AudioSync')), code: audioSyncCode },
-  { id: 'orchestra', title: 'Orchestra', desc: 'Multi-layer cue orchestration with particles and waveforms', component: lazy(() => import('./Orchestra')), code: orchestraCode },
-  { id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation', component: lazy(() => import('./CardStack')), code: cardStackCode },
-  { id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines', component: lazy(() => import('./Dashboard')), code: dashboardCode },
-  { id: 'nav-morph', title: 'Nav Morph', desc: 'Navigation bar morphing with sliding active indicator', component: lazy(() => import('./NavMorph')), code: navMorphCode },
-  { id: 'shape-morph', title: 'Shape Morph', desc: 'SVG path interpolation driven by cue thresholds', component: lazy(() => import('./ShapeMorph')), code: shapeMorphCode },
-  { id: 'terminal', title: 'Terminal', desc: 'Sequential cue-driven output with phase indicators', component: lazy(() => import('./Terminal')), code: terminalCode },
+  { id: 'health-bar', title: 'FPS Health Bar', desc: 'Segmented shield and health bars with motion-driven heartbeat and explosion effects', span: 2, component: lazy(() => import('./HealthBar')), code: healthBarCode },
+  { id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines', span: 1, component: lazy(() => import('./Dashboard')), code: dashboardCode },
+  { id: 'terminal', title: 'Terminal', desc: 'Sequential cue-driven output with phase indicators', span: 1, component: lazy(() => import('./Terminal')), code: terminalCode },
+  { id: 'blast-shapes', title: 'Blast Shapes', desc: 'Interactive shape field with shockwave rings, proximity morphing, and drag physics', span: 2, component: lazy(() => import('./BlastShapes')), code: blastShapesCode },
+  { id: 'nav-morph', title: 'Nav Morph', desc: 'Navigation bar morphing with sliding active indicator', span: 1, component: lazy(() => import('./NavMorph')), code: navMorphCode },
+  { id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation', span: 1, component: lazy(() => import('./CardStack')), code: cardStackCode },
+  { id: 'audio-sync', title: 'Audio Sync', desc: 'Cue-driven orchestration of visual voices synced to live audio FFT', span: 2, component: lazy(() => import('./AudioSync')), code: audioSyncCode },
+  { id: 'orchestra', title: 'Orchestra', desc: 'Multi-layer cue orchestration with particles and waveforms', span: 1, component: lazy(() => import('./Orchestra')), code: orchestraCode },
+  { id: 'shape-morph', title: 'Shape Morph', desc: 'SVG path interpolation driven by cue thresholds', span: 1, component: lazy(() => import('./ShapeMorph')), code: shapeMorphCode },
 ]
 
 function Fallback() {
-  return <div style={{ minHeight: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#555' }}>...</div>
+  return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#555', height: 160 }}>...</div>
 }
 
 function CodeBlock({ code }: { code: string }) {
@@ -78,27 +79,28 @@ export default function DemosGrid() {
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem', maxWidth: '1040px', margin: '0 auto' }}>
-      {demos.map(({ id, title, desc, component: C, code }) => (
-        <div key={id} style={{ perspective: '1000px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem', maxWidth: '1280px', margin: '0 auto' }}>
+      {demos.map(({ id, title, desc, span, component: C, code }) => (
+        <div key={id} style={{ gridColumn: `span ${span}`, perspective: '1000px' }}>
           <div style={{
             position: 'relative', transformStyle: 'preserve-3d',
             transition: 'transform 0.45s ease',
             transform: flipped.has(id) ? 'rotateY(180deg)' : 'rotateY(0deg)',
-            minHeight: 340,
+            minHeight: 400, display: 'flex',
           }}>
             {/* Front */}
             <div style={{
               backfaceVisibility: 'hidden',
               padding: '1.5rem', borderRadius: '12px', background: '#111', border: '1px solid #1a1a1a',
-              position: 'relative', overflow: 'hidden',
-              inset: 0,
+              position: 'relative', width: '100%', display: 'flex', flexDirection: 'column',
             }}>
-              <h3 style={{ color: '#fff', margin: '0 0 0.5rem', fontFamily: "'Geist', 'Inter', -apple-system, sans-serif", fontSize: '1.05rem' }}>{title}</h3>
+              <h3 style={{ color: '#fff', margin: '0 0 0.35rem', fontFamily: "'Geist', 'Inter', -apple-system, sans-serif", fontSize: '1.05rem' }}>{title}</h3>
               <p style={{ color: '#b3b3b3', margin: '0 0 1rem', fontSize: '0.8rem', lineHeight: 1.5 }}>{desc}</p>
-              <Suspense fallback={<Fallback />}>
-                <C />
-              </Suspense>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Suspense fallback={<Fallback />}>
+                  <C />
+                </Suspense>
+              </div>
               <button type="button" onClick={() => toggleFlip(id)}
                 style={{
                   position: 'absolute', top: '0.75rem', right: '0.75rem',
@@ -120,7 +122,7 @@ export default function DemosGrid() {
               backfaceVisibility: 'hidden',
               transform: 'rotateY(180deg)',
               padding: '1.5rem', borderRadius: '12px', background: '#111', border: '1px solid #1a1a1a',
-              position: 'absolute', inset: 0, overflow: 'hidden',
+              width: '100%', overflow: 'hidden',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                 <span style={{ color: '#555', fontSize: '0.7rem', fontFamily: "'Geist Mono', monospace" }}>{id}.tsx</span>
