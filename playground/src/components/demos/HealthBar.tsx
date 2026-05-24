@@ -68,15 +68,15 @@ export default function HealthBar() {
     <LazyMotion features={domAnimation}>
       <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.25rem' }}>
         <div style={{
-          padding: '3px', borderRadius: '4px',
+          padding: '2px', borderRadius: '3px',
           background: `linear-gradient(135deg, ${shieldColor} 0%, ${shieldColor}44 50%, ${shieldColor}11 100%)`,
           transition: 'background 0.3s',
-          boxShadow: activeCue !== 'critical' ? `0 0 12px ${shieldColor}33` : 'none',
-          width: '100%', maxWidth: '580px',
+          boxShadow: activeCue !== 'critical' ? `0 0 8px ${shieldColor}33` : 'none',
+          width: '100%',
         }}>
           <div style={{
             transform: 'skewX(-8deg)', background: '#0a0a0a', borderRadius: '2px',
-            height: '210px', position: 'relative', overflow: 'hidden',
+            height: '140px', position: 'relative', overflow: 'hidden',
           }}>
             <div style={{ transform: 'skewX(8deg)', height: '100%', position: 'relative' }}>
               {isCritical && (
@@ -88,8 +88,8 @@ export default function HealthBar() {
 
               {/* Top-left: hearts */}
               <div style={{
-                position: 'absolute', top: '14px', left: '16px', zIndex: 1,
-                display: 'flex', gap: '6px', alignItems: 'center',
+                position: 'absolute', top: '10px', left: '12px', zIndex: 1,
+                display: 'flex', gap: '4px', alignItems: 'center',
               }}>
                 {[0, 1, 2].map((i) => {
                   const active = heartActive[i]
@@ -98,10 +98,10 @@ export default function HealthBar() {
                   return (
                     <m.svg
                       key={i}
-                      width="28" height="28" viewBox="0 0 24 24"
+                      width="22" height="22" viewBox="0 0 24 24"
                       animate={d ? { scale: [1.2, 0], opacity: [1, 0] } : active ? { scale: [1, 1.1, 1] } : { scale: 0, opacity: 0.1 }}
                       transition={d ? { duration: 0.35, ease: 'easeOut' } : active ? { duration: 0.7, repeat: Infinity, ease: 'easeInOut' } : {}}
-                      style={{ filter: active && !d ? (isCritical ? 'drop-shadow(0 0 5px rgba(220,38,38,0.7))' : undefined) : undefined }}
+                      style={{ filter: active && !d ? (isCritical ? 'drop-shadow(0 0 4px rgba(220,38,38,0.7))' : undefined) : undefined }}
                     >
                       <defs>
                         <linearGradient id={`hg${i}`}>
@@ -118,8 +118,8 @@ export default function HealthBar() {
 
               {/* Top-right: shield */}
               <div style={{
-                position: 'absolute', top: '16px', right: '18px', zIndex: 1,
-                fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.05em',
+                position: 'absolute', top: '12px', right: '14px', zIndex: 1,
+                fontFamily: "'Geist Mono', monospace", fontSize: '9px', letterSpacing: '0.05em',
                 color: shieldColor,
               }}>
                 ◆ SHIELD {pct}
@@ -127,23 +127,23 @@ export default function HealthBar() {
 
               {/* Bottom: health bar */}
               <div style={{
-                position: 'absolute', bottom: '16px', left: '14px', right: '14px', zIndex: 1,
+                position: 'absolute', bottom: '12px', left: '12px', right: '12px', zIndex: 1,
               }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontFamily: "'Geist Mono', monospace", fontSize: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px', fontFamily: "'Geist Mono', monospace", fontSize: '9px' }}>
                   <span style={{ color: barColor }}>HP</span>
                   <span style={{ color: barColor }}>{pct}</span>
                 </div>
-                <div style={{ height: '20px', background: '#111', borderRadius: '2px', position: 'relative', overflow: 'hidden' }}>
+                <div style={{ height: '14px', background: '#111', borderRadius: '2px', position: 'relative', overflow: 'hidden' }}>
                   <m.div
                     style={{
                       height: '100%', borderRadius: '2px',
                       background: `linear-gradient(90deg, ${barColor} 0%, ${barColor}cc 60%, ${barColor}88 100%)`,
-                      boxShadow: isCritical ? `inset 0 0 8px ${barColor}44, 0 0 6px ${barColor}33` : `inset 0 0 4px ${barColor}22`,
+                      boxShadow: isCritical ? `inset 0 0 6px ${barColor}44, 0 0 4px ${barColor}33` : `inset 0 0 3px ${barColor}22`,
                     }}
                     animate={{ width: `${pct}%` }}
                     transition={{ duration: 0.1, ease: 'easeOut' }}
                   >
-                    <div style={{ height: '7px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px 2px 0 0', margin: '0 2px' }} />
+                    <div style={{ height: '5px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px 2px 0 0', margin: '0 1px' }} />
                   </m.div>
                   <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', display: 'flex' }}>
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
@@ -157,8 +157,8 @@ export default function HealthBar() {
               {particles.map((p) => (
                 <m.div
                   key={p.id}
-                  initial={{ x: 60, y: 30, opacity: 1, scale: 1 }}
-                  animate={{ x: 60 + p.dx, y: 30 + p.dy, opacity: 0, scale: 0 }}
+                  initial={{ x: 45, y: 20, opacity: 1, scale: 1 }}
+                  animate={{ x: 45 + p.dx * 0.6, y: 20 + p.dy * 0.6, opacity: 0, scale: 0 }}
                   transition={{ duration: 0.4, ease: 'easeOut' }}
                   style={{
                     position: 'absolute', pointerEvents: 'none',

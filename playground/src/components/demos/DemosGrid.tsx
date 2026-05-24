@@ -14,21 +14,20 @@ interface DemoDef {
   id: string
   title: string
   desc: string
-  span: number
   component: FC
   code: string
 }
 
 const demos: DemoDef[] = [
-  { id: 'health-bar', title: 'FPS Health Bar', desc: 'Segmented shield and health bars with motion-driven heartbeat and explosion effects', span: 2, component: lazy(() => import('./HealthBar')), code: healthBarCode },
-  { id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines', span: 1, component: lazy(() => import('./Dashboard')), code: dashboardCode },
-  { id: 'terminal', title: 'Terminal', desc: 'Sequential cue-driven output with phase indicators', span: 1, component: lazy(() => import('./Terminal')), code: terminalCode },
-  { id: 'blast-shapes', title: 'Blast Shapes', desc: 'Interactive shape field with shockwave rings, proximity morphing, and drag physics', span: 2, component: lazy(() => import('./BlastShapes')), code: blastShapesCode },
-  { id: 'nav-morph', title: 'Nav Morph', desc: 'Navigation bar morphing with sliding active indicator', span: 1, component: lazy(() => import('./NavMorph')), code: navMorphCode },
-  { id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation', span: 1, component: lazy(() => import('./CardStack')), code: cardStackCode },
-  { id: 'audio-sync', title: 'Audio Sync', desc: 'Cue-driven orchestration of visual voices synced to live audio FFT', span: 2, component: lazy(() => import('./AudioSync')), code: audioSyncCode },
-  { id: 'orchestra', title: 'Orchestra', desc: 'Multi-layer cue orchestration with particles and waveforms', span: 1, component: lazy(() => import('./Orchestra')), code: orchestraCode },
-  { id: 'shape-morph', title: 'Shape Morph', desc: 'SVG path interpolation driven by cue thresholds', span: 1, component: lazy(() => import('./ShapeMorph')), code: shapeMorphCode },
+  { id: 'health-bar', title: 'FPS Health Bar', desc: 'Game HUD with cue-driven hearts and health bar', component: lazy(() => import('./HealthBar')), code: healthBarCode },
+  { id: 'blast-shapes', title: 'Blast Shapes', desc: 'Interactive shape field with shockwave rings and drag physics', component: lazy(() => import('./BlastShapes')), code: blastShapesCode },
+  { id: 'audio-sync', title: 'Audio Sync', desc: 'Cue-driven visual voices synced to live audio FFT', component: lazy(() => import('./AudioSync')), code: audioSyncCode },
+  { id: 'orchestra', title: 'Orchestra', desc: 'Multi-layer cue orchestration with particles and waveforms', component: lazy(() => import('./Orchestra')), code: orchestraCode },
+  { id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation', component: lazy(() => import('./CardStack')), code: cardStackCode },
+  { id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines', component: lazy(() => import('./Dashboard')), code: dashboardCode },
+  { id: 'nav-morph', title: 'Nav Morph', desc: 'Navigation bar morphing with sliding indicator', component: lazy(() => import('./NavMorph')), code: navMorphCode },
+  { id: 'shape-morph', title: 'Shape Morph', desc: 'SVG path interpolation driven by cue thresholds', component: lazy(() => import('./ShapeMorph')), code: shapeMorphCode },
+  { id: 'terminal', title: 'Terminal', desc: 'Sequential cue-driven output with phase indicators', component: lazy(() => import('./Terminal')), code: terminalCode },
 ]
 
 function Fallback() {
@@ -79,9 +78,9 @@ export default function DemosGrid() {
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem', maxWidth: '1280px', margin: '0 auto' }}>
-      {demos.map(({ id, title, desc, span, component: C, code }) => (
-        <div key={id} style={{ gridColumn: `span ${span}`, perspective: '1000px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '1.5rem', maxWidth: '1280px', margin: '0 auto' }}>
+      {demos.map(({ id, title, desc, component: C, code }) => (
+        <div key={id} style={{ perspective: '1000px' }}>
           <div style={{
             position: 'relative', transformStyle: 'preserve-3d',
             transition: 'transform 0.45s ease',
@@ -91,11 +90,11 @@ export default function DemosGrid() {
             {/* Front */}
             <div style={{
               backfaceVisibility: 'hidden',
-              padding: '1.5rem', borderRadius: '12px', background: '#111', border: '1px solid #1a1a1a',
+              padding: '1.25rem', borderRadius: '12px', background: '#111', border: '1px solid #1a1a1a',
               position: 'relative', width: '100%', display: 'flex', flexDirection: 'column',
             }}>
-              <h3 style={{ color: '#fff', margin: '0 0 0.35rem', fontFamily: "'Geist', 'Inter', -apple-system, sans-serif", fontSize: '1.05rem' }}>{title}</h3>
-              <p style={{ color: '#b3b3b3', margin: '0 0 1rem', fontSize: '0.8rem', lineHeight: 1.5 }}>{desc}</p>
+              <h3 style={{ color: '#fff', margin: '0 0 0.25rem', fontFamily: "'Geist', 'Inter', -apple-system, sans-serif", fontSize: '1rem' }}>{title}</h3>
+              <p style={{ color: '#b3b3b3', margin: '0 0 0.75rem', fontSize: '0.78rem', lineHeight: 1.45 }}>{desc}</p>
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Suspense fallback={<Fallback />}>
                   <C />
@@ -108,7 +107,6 @@ export default function DemosGrid() {
                   borderRadius: '6px', color: '#666', cursor: 'pointer',
                   fontSize: '0.7rem', padding: '0.25rem 0.5rem',
                   fontFamily: "'Geist Mono', monospace",
-                  transition: 'color 0.15s, background 0.15s',
                 }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = '#888'; e.currentTarget.style.background = 'rgba(255,255,255,0.08)' }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = '#666'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)' }}
@@ -121,7 +119,7 @@ export default function DemosGrid() {
             <div style={{
               backfaceVisibility: 'hidden',
               transform: 'rotateY(180deg)',
-              padding: '1.5rem', borderRadius: '12px', background: '#111', border: '1px solid #1a1a1a',
+              padding: '1.25rem', borderRadius: '12px', background: '#111', border: '1px solid #1a1a1a',
               width: '100%', overflow: 'hidden',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
