@@ -1,30 +1,12 @@
 ---
 import DemoLayout from '../../layouts/DemoLayout.astro';
-
-const demos = [
-  { id: 'shape-morph', title: 'Shape Morph', desc: 'SVG path interpolation driven by cue thresholds', color: '#6366f1' },
-  { id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation', color: '#8b5cf6' },
-  { id: 'terminal', title: 'Terminal', desc: 'Sequential cue-driven output with phase indicators', color: '#10b981' },
-  { id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines', color: '#f59e0b' },
-  { id: 'nav-morph', title: 'Nav Morph', desc: 'Navigation bar morphing with sliding indicator', color: '#ef4444' },
-  { id: 'orchestra', title: 'Orchestra', desc: 'Multi-layer cue orchestration with particles and waveforms', color: '#ec4899' },
-];
+import DemosGrid from '../../components/demos/DemosGrid';
 ---
 
 <DemoLayout title="Demos" description="Interactive Motion Cues demos">
   <main style="padding: 2rem 1rem;">
     <h1 style="font-family: 'Geist', 'Inter', -apple-system, sans-serif;">Demos</h1>
     <p style="color: #b3b3b3; margin-bottom: 2rem;">Interactive examples showcasing cue-driven animations</p>
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
-      {demos.map((demo) => (
-        <a href={`/motion-cues/demos/${demo.id}`} style={{
-          display: 'block', padding: '1.5rem', borderRadius: '12px',
-          border: `2px solid ${demo.color}`, textDecoration: 'none', color: 'inherit',
-        }}>
-          <h3 style={{ color: demo.color, margin: '0 0 0.5rem', fontFamily: "'Geist', 'Inter', -apple-system, sans-serif" }}>{demo.title}</h3>
-          <p style={{ margin: 0, color: '#b3b3b3', lineHeight: 1.6 }}>{demo.desc}</p>
-        </a>
-      ))}
-    </div>
+    <DemosGrid client:load />
   </main>
 </DemoLayout>

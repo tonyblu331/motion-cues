@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { useMotionValue, useSpring, useTransform, motion } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
-import { DemoSlider } from './DemoSlider';
-import { CueLabels } from './CueLabels';
 
 const navCue = defineCue("nav", { compact: 0, normal: 0.3, expanded: 0.7, full: 1 });
 const navItems = ['Home', 'Projects', 'About', 'Contact'];
@@ -27,11 +25,7 @@ export default function NavMorph() {
         gap: '1.5rem', background: '#111', borderRadius: '12px',
         border: '1px solid #1a1a1a', padding: '0 1rem', position: 'relative', overflow: 'hidden',
       }}>
-        <motion.div style={{
-          position: 'absolute', bottom: 0, left: `${activeNav * 25}%`,
-          width: indicatorWidth, height: 3, background: '#00ff88',
-          borderRadius: '3px 3px 0 0',
-        }} />
+        <motion.div style={{ position: 'absolute', bottom: 0, left: `${activeNav * 25}%`, width: indicatorWidth, height: 3, background: '#00ff88', borderRadius: '3px 3px 0 0' }} />
         {navItems.map((item, i) => (
           <motion.button key={item} onClick={() => setActiveNav(i)} style={{
             fontSize, padding: '0.5rem 1rem', background: 'none', border: 'none', cursor: 'pointer',
@@ -41,16 +35,18 @@ export default function NavMorph() {
           }}>{item}</motion.button>
         ))}
       </motion.div>
-
-      <div style={{ padding: '3rem', textAlign: 'center', border: '1px solid #1a1a1a', fontSize: '1rem', color: '#aaa' }}>
-        {activeCue === 'compact' && 'Compact navigation bar'}
-        {activeCue === 'normal' && 'Standard navigation'}
-        {activeCue === 'expanded' && 'Expanded with more space'}
-        {activeCue === 'full' && 'Full-size navigation'}
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        {Object.keys(navCue).map((key) => (
+          <span key={key} style={{ padding: '0.25rem 0.75rem', borderRadius: '999px', background: activeCue === key ? '#00ff88' : 'transparent', color: activeCue === key ? '#000' : '#888', border: `1px solid ${activeCue === key ? '#00ff88' : '#333'}`, fontSize: '0.875rem', textTransform: 'capitalize' }}>{key}</span>
+        ))}
       </div>
-
-      <CueLabels cues={Object.keys(navCue)} active={activeCue} color="#00ff88" />
-      <DemoSlider progress={progress} />
+      <Slider progress={progress} />
     </div>
   );
+}
+
+function Slider({ progress }: { progress: ReturnType<typeof useMotionValue> }) {
+  const [val, setVal] = useState(0);
+  useMountEffect(() => progress.on('change', setVal));
+  return <input type="range" min="0" max="1" step="0.001" value={val} onChange={(e) => progress.set(parseFloat(e.target.value))} style={{ width: '100%', maxWidth: '400px' }} />;
 }

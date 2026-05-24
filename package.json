@@ -1,7 +1,7 @@
 {
   "name": "motion-cues",
   "version": "0.1.0",
-  "description": "Threshold-based event detection for Motion MotionValue animations. Fire callbacks only on crossings, zero per-frame overhead.",
+  "description": "Threshold-based callbacks for Motion. Fire onEnter / onExit when values cross thresholds — zero per-frame overhead.",
   "homepage": "https://github.com/tonyblu331/motion-cues#readme",
   "bugs": {
     "url": "https://github.com/antonio-bonet/motion-cues/issues"

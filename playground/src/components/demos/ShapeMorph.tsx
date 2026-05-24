@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { useMotionValue, useSpring, useTransform, motion } from 'motion/react';
 import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
-import { DemoSlider } from './DemoSlider';
-import { CueLabels } from './CueLabels';
 
 const morphCue = defineCue("morph", { circle: 0, square: 0.33, triangle: 0.66 });
 const paths: Record<string, string> = {
@@ -17,10 +15,10 @@ export default function ShapeMorph() {
   const progress = useMotionValue(0);
   const spring = useSpring(progress, { stiffness: 200, damping: 20 });
   const [activeCue, setActiveCue] = useState('circle');
+  const [path, setPath] = useState(paths.circle);
 
   useMountEffect(() => observeCue(spring, morphCue, { onEnter: (key) => setActiveCue(key) }));
 
-  const [path, setPath] = useState(paths.circle);
   const pathIndex = useTransform(spring, [0, 0.33, 0.66, 1], [0, 1, 2, 2]);
   useMountEffect(() => pathIndex.on('change', (val) => {
     const idx = Math.round(val) % pathKeys.length;
@@ -34,8 +32,18 @@ export default function ShapeMorph() {
       <motion.svg width="200" height="200" viewBox="0 0 100 100" style={{ opacity }}>
         <motion.path d={path} fill="none" stroke="#00ff88" strokeWidth="2" transition={{ duration: 0.3 }} />
       </motion.svg>
-      <CueLabels cues={['circle', 'square', 'triangle']} active={activeCue} color="#00ff88" />
-      <DemoSlider progress={progress} />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        {pathKeys.map((key) => (
+          <span key={key} style={{ padding: '0.25rem 0.75rem', borderRadius: '999px', background: activeCue === key ? '#00ff88' : 'transparent', color: activeCue === key ? '#000' : '#888', border: `1px solid ${activeCue === key ? '#00ff88' : '#333'}`, fontSize: '0.875rem', textTransform: 'capitalize' }}>{key}</span>
+        ))}
+      </div>
+      <Slider progress={progress} />
     </div>
   );
+}
+
+function Slider({ progress }: { progress: ReturnType<typeof useMotionValue> }) {
+  const [val, setVal] = useState(0);
+  useMountEffect(() => progress.on('change', setVal));
+  return <input type="range" min="0" max="1" step="0.001" value={val} onChange={(e) => progress.set(parseFloat(e.target.value))} style={{ width: '100%', maxWidth: '400px' }} />;
 }
