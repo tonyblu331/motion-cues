@@ -1,0 +1,51 @@
+:root {
+  --sl-color-accent-low: #002e1c;
+  --sl-color-accent: #00cc6a;
+  --sl-color-accent-high: #a3f0c0;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #e6e6e6;
+  --sl-color-gray-2: #b3b3b3;
+  --sl-color-gray-3: #808080;
+  --sl-color-gray-4: #4d4d4d;
+  --sl-color-gray-5: #262626;
+  --sl-color-gray-6: #1a1a1a;
+  --sl-color-black: #0d0d0d;
+  --sl-font: 'Geist Mono', 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Geist', 'Inter', -apple-system, sans-serif;
+}
+
+.install-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: #0a0a0a;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  padding: 0.75rem 1.25rem;
+  font-family: var(--sl-font);
+  font-size: 0.9rem;
+  color: #00ff88;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  user-select: all;
+}
+.install-code:hover { border-color: #00cc6a; }
+.install-code .prompt { color: #555; user-select: none; }
+.install-code .copy {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #555;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid #4d4d4d;
+  border-radius: 4px;
+  transition: color 0.15s, border-color 0.15s;
+  user-select: none;
+}
+.install-code:hover .copy {
+  color: #00cc6a;
+  border-color: #00cc6a;
+}

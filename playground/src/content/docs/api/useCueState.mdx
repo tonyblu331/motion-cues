@@ -1,0 +1,14 @@
+---
+title: useCueState
+---
+
+React hook. Returns a `Record` of active thresholds keyed by name.
+
+```tsx
+import { useCueState } from 'motion-cues/react';
+
+const flags = useCueState(motionValue, CUE);
+// { first: boolean, second: boolean, ... }
+```
+
+Backed by `useSyncExternalStore`. No `useEffect`. Re-renders only on threshold flips.

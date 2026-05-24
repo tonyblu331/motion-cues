@@ -1,0 +1,21 @@
+---
+title: defineCue
+---
+
+Create a named cue with threshold values.
+
+```ts
+const CUE = defineCue("my-cue", {
+  first: 0.25,
+  second: 0.5,
+  third: 0.75,
+});
+```
+
+### Options
+
+```ts
+const SCROLL = defineCue("scroll", { visible: 200 }, { range: [0, 1000] });
+```
+
+- `range` — custom value range (default `[0, 1]`). The schema threshold values are relative to this range.

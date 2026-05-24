@@ -1,0 +1,12 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import NavMorph from '../../components/demos/NavMorph';
+---
+
+<DemoLayout title="Nav Morph">
+  <main style="padding: 2rem 1rem; max-width: 640px; margin: 0 auto;">
+    <h1 style="font-family: 'Geist', 'Inter', -apple-system, sans-serif;">Nav Morph</h1>
+    <p style="color: #b3b3b3; margin-bottom: 2rem;">Navigation bar morphing with sliding indicator</p>
+    <NavMorph client:load />
+  </main>
+</DemoLayout>

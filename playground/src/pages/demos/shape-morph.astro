@@ -1,0 +1,12 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import ShapeMorph from '../../components/demos/ShapeMorph';
+---
+
+<DemoLayout title="Shape Morph">
+  <main style="padding: 2rem 1rem; max-width: 640px; margin: 0 auto;">
+    <h1 style="font-family: 'Geist', 'Inter', -apple-system, sans-serif;">Shape Morph</h1>
+    <p style="color: #b3b3b3; margin-bottom: 2rem;">SVG path interpolation driven by cue thresholds</p>
+    <ShapeMorph client:load />
+  </main>
+</DemoLayout>

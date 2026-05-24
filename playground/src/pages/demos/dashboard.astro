@@ -1,0 +1,12 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import Dashboard from '../../components/demos/Dashboard';
+---
+
+<DemoLayout title="Dashboard">
+  <main style="padding: 2rem 1rem; max-width: 640px; margin: 0 auto;">
+    <h1 style="font-family: 'Geist', 'Inter', -apple-system, sans-serif;">Dashboard</h1>
+    <p style="color: #b3b3b3; margin-bottom: 2rem;">Real-time data simulation with cue-driven sparklines</p>
+    <Dashboard client:load />
+  </main>
+</DemoLayout>

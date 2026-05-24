@@ -1,0 +1,26 @@
+---
+import '../assets/app.css';
+export interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — Motion Cues</title>
+    {description && <meta name="description" content={description} />}
+  </head>
+  <body style="background: #0d0d0d; color: #e6e6e6; font-family: 'Geist', 'Inter', -apple-system, sans-serif; margin: 0; min-height: 100vh;">
+    <nav style="display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid #1a1a1a;">
+      <a href="/motion-cues/" style="color: #00ff88; text-decoration: none; font-weight: bold;">Motion Cues</a>
+      <a href="/motion-cues/getting-started" style="color: #808080; text-decoration: none; font-size: 0.875rem;">Docs</a>
+      <a href="/motion-cues/demos" style="color: #00cc6a; text-decoration: none; font-size: 0.875rem;">Demos</a>
+    </nav>
+    <slot />
+  </body>
+</html>
