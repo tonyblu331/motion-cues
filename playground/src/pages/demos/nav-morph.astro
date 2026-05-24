@@ -1,0 +1,11 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import DemoWrapper from '../../components/demos/DemoWrapper';
+import NavMorph from '../../components/demos/NavMorph';
+---
+
+<DemoLayout title="Nav Morph Demo" description="Navigation bar morphing with sliding active indicator">
+  <DemoWrapper title="Nav Morph" description="Navigation bar morphing with sliding active indicator">
+    <NavMorph client:load />
+  </DemoWrapper>
+</DemoLayout>

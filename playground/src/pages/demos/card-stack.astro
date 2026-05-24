@@ -1,0 +1,11 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import DemoWrapper from '../../components/demos/DemoWrapper';
+import CardStack from '../../components/demos/CardStack';
+---
+
+<DemoLayout title="Card Stack Demo" description="3D spatial choreography with depth and rotation">
+  <DemoWrapper title="Card Stack" description="3D spatial choreography with depth and rotation">
+    <CardStack client:load />
+  </DemoWrapper>
+</DemoLayout>

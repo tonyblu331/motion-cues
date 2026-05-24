@@ -1,0 +1,11 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import DemoWrapper from '../../components/demos/DemoWrapper';
+import HealthBar from '../../components/demos/HealthBar';
+---
+
+<DemoLayout title="FPS Health Bar Demo" description="Segmented shield and health bars with damage flash and gunmetal chassis">
+  <DemoWrapper title="FPS Health Bar" description="Segmented shield and health bars with damage flash and gunmetal chassis">
+    <HealthBar client:load />
+  </DemoWrapper>
+</DemoLayout>

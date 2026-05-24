@@ -1,0 +1,11 @@
+---
+import DemoLayout from '../../layouts/DemoLayout.astro';
+import DemoWrapper from '../../components/demos/DemoWrapper';
+import Dashboard from '../../components/demos/Dashboard';
+---
+
+<DemoLayout title="Dashboard Demo" description="Real-time data simulation with cue-driven sparklines">
+  <DemoWrapper title="Dashboard" description="Real-time data simulation with cue-driven sparklines">
+    <Dashboard client:load />
+  </DemoWrapper>
+</DemoLayout>
