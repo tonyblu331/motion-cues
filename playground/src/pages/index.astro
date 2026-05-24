@@ -5,28 +5,28 @@ import InstallCode from '../components/InstallCode';
 
 <DemoLayout title="Motion Cues" description="Threshold-based event detection for Motion MotionValue animations">
   <main style="padding: 4rem 1rem; text-align: center;">
-    <h1 style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 300; color: var(--nd-text-display); letter-spacing: -0.02em; margin-bottom: 16px;">Motion Cues</h1>
-    <p style="font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 0.04em; color: var(--nd-text-secondary); max-width: 580px; margin: 0 auto 32px; line-height: 1.6;">
-      Threshold-based event detection for Motion <span style="color: var(--nd-text-primary);">MotionValue</span> animations.
-      Subscribe once. Get <span style="color: var(--nd-text-primary);">onEnter</span> / <span style="color: var(--nd-text-primary);">onExit</span> when a value crosses named thresholds.
+    <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem; font-family: 'Geist', 'Inter', -apple-system, sans-serif;">Motion Cues</h1>
+    <p style="font-size: 1.1rem; color: #b3b3b3; max-width: 600px; margin: 0 auto 2rem; line-height: 1.6;">
+      Threshold-based event detection for Motion <code>MotionValue</code> animations.
+      Subscribe once. Get <code>onEnter</code> / <code>onExit</code> callbacks when a value crosses named thresholds.
     </p>
     <InstallCode />
-    <div style="margin-top: 48px; display: flex; gap: 16px; justify-content: center;">
-      <a href="/motion-cues/getting-started" style="display: inline-flex; align-items: center; height: 44px; padding: 0 24px; border-radius: 999px; font-family: 'Space Mono', monospace; font-size: 0.8125rem; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; background: var(--nd-text-display); color: var(--nd-black);">Get Started</a>
-      <a href="/motion-cues/demos" style="display: inline-flex; align-items: center; height: 44px; padding: 0 24px; border-radius: 999px; font-family: 'Space Mono', monospace; font-size: 0.8125rem; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; color: var(--nd-text-primary); border: 1px solid var(--nd-border-visible);">View Demos</a>
+    <div style="margin-top: 3rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+      <a href="/motion-cues/getting-started" style="display: inline-flex; align-items: center; padding: 0.6rem 1.5rem; border-radius: 8px; font-size: 0.95rem; font-weight: 500; text-decoration: none; background: #00cc6a; color: #000;">Get Started</a>
+      <a href="/motion-cues/demos" style="display: inline-flex; align-items: center; padding: 0.6rem 1.5rem; border-radius: 8px; font-size: 0.95rem; font-weight: 500; text-decoration: none; color: #fff; border: 1px solid #4d4d4d;">View Demos</a>
     </div>
-    <div style="margin-top: 96px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; max-width: 800px; margin-inline: auto;">
+    <div style="margin-top: 4rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; max-width: 800px; margin-inline: auto;">
       <div>
-        <p style="font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nd-text-secondary); margin: 0 0 8px;">Threshold-Based</p>
-        <p style="color: var(--nd-text-secondary); line-height: 1.6; margin: 0; font-size: 14px;">Define named thresholds on any MotionValue. Crossings fire callbacks ascending or descending.</p>
+        <h3 style="font-family: 'Geist', 'Inter', -apple-system, sans-serif;">Threshold-Based</h3>
+        <p style="color: #b3b3b3; line-height: 1.6;">Define named thresholds on any MotionValue. Get callbacks on crossings — ascending or descending.</p>
       </div>
       <div>
-        <p style="font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nd-text-secondary); margin: 0 0 8px;">Zero Overhead</p>
-        <p style="color: var(--nd-text-secondary); line-height: 1.6; margin: 0; font-size: 14px;">No RAF loops. No re-renders unless you opt in with <span style="color: var(--nd-text-primary);">useCueState</span>.</p>
+        <h3 style="font-family: 'Geist', 'Inter', -apple-system, sans-serif;">Zero Overhead</h3>
+        <p style="color: #b3b3b3; line-height: 1.6;">No RAF loops, no React re-renders until you opt in with <code>useCueState</code>.</p>
       </div>
       <div>
-        <p style="font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nd-text-secondary); margin: 0 0 8px;">Composable</p>
-        <p style="color: var(--nd-text-secondary); line-height: 1.6; margin: 0; font-size: 14px;">Aggregate with <span style="color: var(--nd-text-primary);">CueBus</span>. Chain cues for complex orchestration.</p>
+        <h3 style="font-family: 'Geist', 'Inter', -apple-system, sans-serif;">Composable</h3>
+        <p style="color: #b3b3b3; line-height: 1.6;">Aggregate observers with <code>CueBus</code>. Chain cues for complex orchestration.</p>
       </div>
     </div>
   </main>

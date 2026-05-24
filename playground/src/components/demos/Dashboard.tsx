@@ -32,19 +32,17 @@ export default function Dashboard() {
   useMountEffect(() => progress.on('change', setProgVal));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
       <div style={{
-        padding: '8px 16px', borderRadius: '4px',
+        padding: '1rem 1.5rem', borderRadius: '8px',
         background: statusColors[activeCue], color: '#fff',
-        fontFamily: "'Space Mono', monospace", fontSize: '11px',
-        fontWeight: 400, letterSpacing: '0.06em', textTransform: 'uppercase',
-        textAlign: 'center', alignSelf: 'flex-start',
+        fontWeight: 'bold', textTransform: 'capitalize', textAlign: 'center',
       }}>Status: {activeCue}</div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
         {metrics.map((m) => (
-          <div key={m.label} style={{ padding: 16, borderRadius: '8px', background: 'var(--nd-surface)', border: '1px solid var(--nd-border)' }}>
-            <div style={{ marginBottom: 8, fontFamily: "'Space Mono', monospace", fontSize: '11px', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--nd-text-secondary)' }}>{m.label}</div>
+          <div key={m.label} style={{ padding: '1rem', borderRadius: '8px', background: '#111', border: '1px solid #1a1a1a' }}>
+            <div style={{ marginBottom: '0.5rem', fontWeight: 'bold' }}>{m.label}</div>
             <Sparkline progress={progVal} color={m.color} />
           </div>
         ))}

@@ -27,10 +27,10 @@ export default function Terminal() {
   }));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
       <div style={{
-        background: 'var(--nd-surface-raised)', borderRadius: '8px', padding: 20,
-        fontFamily: "'Space Mono', monospace", fontSize: '12px', minHeight: '200px',
+        background: '#1e1e1e', borderRadius: '8px', padding: '1.5rem',
+        fontFamily: 'monospace', fontSize: '0.875rem', minHeight: '200px',
       }}>
         {lines.map((line) => {
           const isActive = activeCue === line.cue;

@@ -30,7 +30,7 @@ export default function ShapeMorph() {
   const opacity = useTransform(spring, [0, 0.05, 0.95, 1], [0.5, 1, 1, 0.5]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
       <motion.svg width="200" height="200" viewBox="0 0 100 100" style={{ opacity }}>
         <motion.path d={path} fill="none" stroke="#00ff88" strokeWidth="2" transition={{ duration: 0.3 }} />
       </motion.svg>
