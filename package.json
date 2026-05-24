@@ -1,6 +1,6 @@
 {
   "name": "motion-cues",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Threshold-based callbacks for Motion. Fire onEnter / onExit when values cross thresholds — zero per-frame overhead.",
   "homepage": "https://github.com/tonyblu331/motion-cues#readme",
   "bugs": {
