@@ -16,7 +16,7 @@ export default function CardStack() {
   useMountEffect(() => observeCue(spring, stackCue, { onEnter: (key) => setActiveCue(key) }));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, width: '100%' }}>
       <div style={{ perspective: '800px', width: '200px', height: '280px', position: 'relative' }}>
         {cardColors.map((color, i) => (
           <div key={i} style={{

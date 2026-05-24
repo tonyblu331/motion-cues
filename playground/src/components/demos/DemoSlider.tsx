@@ -7,8 +7,7 @@ export function DemoSlider({ progress }: { progress: ReturnType<typeof useMotion
   useMountEffect(() => progress.on('change', setVal));
 
   return (
-    <input type="range" min="0" max="1" step="0.001" value={val}
-      onChange={(e) => progress.set(parseFloat(e.target.value))}
-      style={{ width: '100%', maxWidth: '400px' }} />
+    <input className="demo-slider" type="range" min="0" max="1" step="0.001" value={val}
+      onChange={(e) => progress.set(parseFloat(e.target.value))} />
   );
 }

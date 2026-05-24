@@ -18,15 +18,26 @@ export default function Orchestra() {
   const [activeCue, setActiveCue] = useState('calm');
   const particles = useMemo(() => genParticles(), []);
 
+  const forcedBase = useMemo(() =>
+    Array.from({ length: 32 }, (_, i) => ({
+      x: (i / 31) * 300,
+      baseY: 150 + Math.sin(i * 0.5) * 30,
+    })),
+  []);
+
   useMountEffect(() => observeCue(spring, orchestraCue, { onEnter: (key) => setActiveCue(key) }));
 
   const particleOpacity = useTransform(spring, [0, 0.3, 0.6, 1], [0.2, 0.5, 0.8, 1]);
   const particleScale = useTransform(spring, [0, 0.3, 0.6, 1], [0.5, 0.8, 1, 1.2]);
   const ringRadius = useTransform(spring, [0, 0.3, 0.6, 1], [20, 50, 80, 120]);
+  const waveformPoints = useTransform(spring, (v) => {
+    const amp = v < 0.3 ? 10 + (v / 0.3) * 20 : v < 0.6 ? 30 + ((v - 0.3) / 0.3) * 30 : 60 + ((v - 0.6) / 0.4) * 40;
+    return forcedBase.map(({ x, baseY }) => `${x},${baseY + Math.sin(x * 0.1) * amp}`).join(' ');
+  });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      <svg width="300" height="300" style={{ overflow: 'visible', alignSelf: 'center' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, width: '100%' }}>
+      <svg width="300" height="300" style={{ overflow: 'visible' }}>
         {[0, 1, 2].map((i) => (
           <motion.circle key={i} cx="150" cy="150" r={ringRadius}
             fill="none" stroke={statusColors[activeCue]}
@@ -38,7 +49,7 @@ export default function Orchestra() {
             style={{ opacity: particleOpacity, scale: particleScale }} />
         ))}
         <motion.polyline
-          points="0,150 9.7,132 19.4,155 29,168 38.7,142 48.4,125 58.1,158 67.7,171 77.4,140 87.1,123 96.8,160 106.5,173 116.1,138 125.8,120 135.5,162 145.2,175 154.8,150 164.5,132 174.2,155 183.9,168 193.5,142 203.2,125 212.9,158 222.6,171 232.3,140 241.9,123 251.6,160 261.3,173 271,138 280.6,120 290.3,162 300,175"
+          points={waveformPoints}
           fill="none" stroke={statusColors[activeCue]} strokeWidth="2" />
       </svg>
 

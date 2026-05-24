@@ -4,16 +4,15 @@ export function CueLabels({
   cues: string[]; active: string; color?: string; colorMap?: Record<string, string>;
 }) {
   return (
-    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
       {cues.map((key) => {
-        const c = colorMap?.[key] ?? color ?? '#00ff88';
+        const c = colorMap?.[key] ?? color ?? 'var(--nd-accent)';
+        const isActive = active === key;
         return (
-          <span key={key} style={{
-            padding: '0.25rem 0.75rem', borderRadius: '999px',
-            background: active === key ? c : 'transparent',
-            color: active === key ? '#fff' : '#888',
-            border: `1px solid ${active === key ? c : '#333'}`,
-            fontSize: '0.875rem', textTransform: 'capitalize',
+          <span key={key} className="cue-chip" style={{
+            background: isActive ? c : 'transparent',
+            color: isActive ? '#000' : 'var(--nd-text-disabled)',
+            border: `1px solid ${isActive ? c : 'var(--nd-border-visible)'}`,
           }}>{key}</span>
         );
       })}
