@@ -1,40 +1,60 @@
+import { lazy, Suspense } from 'react'
+
 const demos = [
-  { id: 'health-bar', title: 'FPS Health', desc: 'Segmented shield and health bars with damage flash and gunmetal chassis', color: '#e63946' },
-  { id: 'blast-shapes', title: 'Blast Shapes', desc: 'Interactive shape field with shockwave rings, proximity morphing, and drag physics', color: '#06b6d4' },
-  { id: 'audio-sync', title: 'Audio Sync', desc: 'Real-time FFT spectrum analyser synced to chord progression', color: '#f59e0b' },
-  { id: 'orchestra', title: 'Orchestra', desc: 'Multi-layer cue orchestration with particles and waveforms', color: '#ec4899' },
-  { id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation', color: '#6366f1' },
-  { id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines', color: '#10b981' },
-  { id: 'nav-morph', title: 'Nav Morph', desc: 'Navigation bar morphing with sliding active indicator', color: '#ef4444' },
-  { id: 'shape-morph', title: 'Shape Morph', desc: 'SVG path interpolation driven by cue thresholds', color: '#10b981' },
-  { id: 'terminal', title: 'Terminal', desc: 'Sequential cue-driven output with phase indicators', color: '#8b5cf6' },
-];
+  {
+    id: 'health-bar', title: 'FPS Health Bar', desc: 'Segmented shield and health bars with motion-driven heartbeat and explosion effects',
+    component: lazy(() => import('./HealthBar')),
+  },
+  {
+    id: 'blast-shapes', title: 'Blast Shapes', desc: 'Interactive shape field with shockwave rings, proximity morphing, and drag physics',
+    component: lazy(() => import('./BlastShapes')),
+  },
+  {
+    id: 'audio-sync', title: 'Audio Sync', desc: 'Cue-driven orchestration of visual voices synced to live audio FFT',
+    component: lazy(() => import('./AudioSync')),
+  },
+  {
+    id: 'orchestra', title: 'Orchestra', desc: 'Multi-layer cue orchestration with particles and waveforms',
+    component: lazy(() => import('./Orchestra')),
+  },
+  {
+    id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation',
+    component: lazy(() => import('./CardStack')),
+  },
+  {
+    id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines',
+    component: lazy(() => import('./Dashboard')),
+  },
+  {
+    id: 'nav-morph', title: 'Nav Morph', desc: 'Navigation bar morphing with sliding active indicator',
+    component: lazy(() => import('./NavMorph')),
+  },
+  {
+    id: 'shape-morph', title: 'Shape Morph', desc: 'SVG path interpolation driven by cue thresholds',
+    component: lazy(() => import('./ShapeMorph')),
+  },
+  {
+    id: 'terminal', title: 'Terminal', desc: 'Sequential cue-driven output with phase indicators',
+    component: lazy(() => import('./Terminal')),
+  },
+]
+
+function Fallback() {
+  return <div style={{ minHeight: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#555' }}>...</div>
+}
 
 export default function DemosGrid() {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem', maxWidth: '960px', margin: '0 auto' }}>
-      {demos.map((demo) => (
-        <a
-          key={demo.id}
-          href={`/motion-cues/demos/${demo.id}`}
-          style={{
-            display: 'block',
-            padding: '1.5rem',
-            borderRadius: '12px',
-            background: '#111',
-            border: `2px solid ${demo.color}`,
-            textDecoration: 'none',
-            transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-          }}
-        >
-          <h3 style={{ color: demo.color, margin: '0 0 0.5rem', fontFamily: "'Geist', 'Inter', -apple-system, sans-serif" }}>
-            {demo.title}
-          </h3>
-          <p style={{ color: '#b3b3b3', margin: 0, fontSize: '0.875rem', lineHeight: 1.5 }}>
-            {demo.desc}
-          </p>
-        </a>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem', maxWidth: '1040px', margin: '0 auto' }}>
+      {demos.map(({ id, title, desc, component: C }) => (
+        <div key={id} style={{ padding: '1.5rem', borderRadius: '12px', background: '#111', border: '1px solid #1a1a1a' }}>
+          <h3 style={{ color: '#fff', margin: '0 0 0.5rem', fontFamily: "'Geist', 'Inter', -apple-system, sans-serif" }}>{title}</h3>
+          <p style={{ color: '#b3b3b3', margin: '0 0 1.5rem', fontSize: '0.875rem', lineHeight: 1.5 }}>{desc}</p>
+          <Suspense fallback={<Fallback />}>
+            <C />
+          </Suspense>
+        </div>
       ))}
     </div>
-  );
+  )
 }

@@ -278,20 +278,6 @@ export default function BlastShapes() {
           )}
         </svg>
 
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {Object.keys(blastCue).map((key) => (
-            <span key={key} style={{
-              padding: '0.25rem 0.75rem', borderRadius: '999px',
-              background: activeCue === key ? '#06b6d4' : 'transparent',
-              color: activeCue === key ? '#000' : '#888',
-              border: `1px solid ${activeCue === key ? '#06b6d4' : '#333'}`,
-              fontSize: '0.875rem', textTransform: 'capitalize',
-            }}>
-              {key}
-            </span>
-          ))}
-        </div>
-
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>
