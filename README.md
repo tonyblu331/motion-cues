@@ -1,9 +1,9 @@
 # motion-cues
 
-[![npm version](https://img.shields.io/npm/v/motion-cues?labelColor=0d0d0d&color=00ff88)](https://www.npmjs.com/package/motion-cues)
+[![npm version](https://img.shields.io/npm/v/motion-cues?labelColor=0d0d0d&color=6366f1)](https://www.npmjs.com/package/motion-cues)
 [![npm weekly downloads](https://img.shields.io/npm/dw/motion-cues?labelColor=0d0d0d&color=00ff88)](https://www.npmjs.com/package/motion-cues)
-[![bundle size](https://img.shields.io/bundlephobia/minzip/motion-cues?labelColor=0d0d0d&color=00ff88)](https://bundlephobia.com/package/motion-cues)
-[![license](https://img.shields.io/npm/l/motion-cues?labelColor=0d0d0d&color=00ff88)](LICENSE)
+[![bundle size](https://img.shields.io/bundlephobia/minzip/motion-cues?labelColor=0d0d0d&color=f59e0b)](https://bundlephobia.com/package/motion-cues)
+[![license](https://img.shields.io/npm/l/motion-cues?labelColor=0d0d0d&color=6b7280)](LICENSE)
 
 Threshold-based event detection for Motion `MotionValue` animations.
 
