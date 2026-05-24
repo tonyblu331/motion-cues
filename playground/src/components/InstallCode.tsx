@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
 const managers = [
-  { key: 'npm', cmd: 'npm install motion-cues', label: 'npm' },
   { key: 'pnpm', cmd: 'pnpm add motion-cues', label: 'pnpm' },
+  { key: 'npm', cmd: 'npm install motion-cues', label: 'npm' },
   { key: 'bun', cmd: 'bun add motion-cues', label: 'bun' },
 ]
 
