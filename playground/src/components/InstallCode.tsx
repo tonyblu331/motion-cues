@@ -19,18 +19,19 @@ export default function InstallCode() {
   }
 
   return (
-    <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch', borderRadius: '10px', overflow: 'hidden', border: '1px solid #262626', background: '#0a0a0a' }}>
-      <div style={{ display: 'flex', borderBottom: '1px solid #1a1a1a' }}>
+    <div style={{ display: 'inline-flex', flexDirection: 'column', borderRadius: '10px', border: '1px solid #262626', background: '#0a0a0a' }}>
+      <div style={{ display: 'flex' }}>
         {managers.map((m, i) => (
           <button key={m.key} type="button" onClick={() => { setActive(i); setCopied(false) }}
             style={{
-              flex: 1, padding: '0.4rem 1rem', border: 'none', cursor: 'pointer', fontSize: '0.8rem',
+              flex: 1, padding: '0.4rem 1rem', border: 'none', fontSize: '0.8rem', cursor: 'pointer',
               background: active === i ? '#0a0a0a' : '#111',
               color: active === i ? '#e6e6e6' : '#555',
               fontWeight: active === i ? 600 : 400,
-              borderBottom: active === i ? '1px solid #00ff88' : '1px solid transparent',
-              marginBottom: '-1px',
-              transition: 'color 0.15s, border-color 0.15s',
+              borderRight: i < managers.length - 1 ? '1px solid #1a1a1a' : 'none',
+              borderBottom: '1px solid #1a1a1a',
+              borderTop: `2px solid ${active === i ? '#00ff88' : 'transparent'}`,
+              marginTop: active === i ? '0' : '0',
             }}
           >
             {m.label}
@@ -46,7 +47,6 @@ export default function InstallCode() {
             color: copied ? '#00ff88' : '#888',
             padding: '0.2rem 0.5rem', border: `1px solid ${copied ? '#00ff88' : '#4d4d4d'}`,
             borderRadius: '4px', background: 'transparent', cursor: 'pointer', whiteSpace: 'nowrap',
-            transition: 'color 0.15s, border-color 0.15s',
           }}
         >
           {copied ? 'copied!' : 'copy'}
