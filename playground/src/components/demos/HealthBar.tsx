@@ -9,23 +9,14 @@ const healthCue = defineCue('health', { full: 1, high: 0.67, medium: 0.34, low: 
 
 const HEART_PATH = 'M12,21.35 C6.5,16.5 2,12.3 2,8.5 C2,5.4 4.4,3 7.5,3 C9.2,3 10.9,3.8 12,5 C13.1,3.8 14.8,3 16.5,3 C19.6,3 22,5.4 22,8.5 C22,12.3 17.5,16.5 12,21.35 Z'
 
-interface Particle {
-  id: number
-  dx: number
-  dy: number
-  r: number
-}
-
 export default function HealthBar() {
   const progress = useMotionValue(1)
-  const spring = useSpring(progress, { stiffness: 160, damping: 24 })
+  const spring = useSpring(progress, { stiffness: 120, damping: 26 })
   const [activeCue, setActiveCue] = useState('full')
   const [progVal, setProgVal] = useState(1)
-  const [particles, setParticles] = useState<Particle[]>([])
   const [dead, setDead] = useState<Set<number>>(new Set())
 
   const { isPlaying, toggle, containerRef } = useAutoPlay(progress)
-  const pidRef = useRef(0)
   const prevActiveRef = useRef<Set<number>>(new Set([0, 1, 2]))
 
   useMountEffect(() => observeCue(spring, healthCue, { onEnter: (key) => setActiveCue(key) }))
@@ -35,21 +26,12 @@ export default function HealthBar() {
   const shieldColor = activeCue === 'full' || activeCue === 'high' ? '#00d4ff'
     : activeCue === 'medium' ? '#0891b2' : '#1a3a4a'
 
-  const heartThresholds = [0.67, 0.34, 0.01]
-  const heartActive = heartThresholds.map(t => progVal >= t)
+  const heartActive = [0.67, 0.34, 0.01].map(t => progVal >= t)
 
   useEffect(() => {
     for (let i = 0; i < 3; i++) {
       if (prevActiveRef.current.has(i) && !heartActive[i]) {
         setDead(prev => new Set(prev).add(i))
-        const newPs: Particle[] = []
-        for (let j = 0; j < 12; j++) {
-          const a = (j / 12) * Math.PI * 2 + (Math.random() - 0.5) * 0.6
-          const d = 25 + Math.random() * 50
-          newPs.push({ id: pidRef.current++, dx: Math.cos(a) * d, dy: Math.sin(a) * d, r: 1.5 + Math.random() * 3 })
-        }
-        setParticles(prev => [...prev, ...newPs])
-        setTimeout(() => setParticles(prev => prev.slice(newPs.length * -1)), 500)
       }
     }
     prevActiveRef.current = new Set(heartActive.flatMap((a, i) => a ? [i] : []))
@@ -66,27 +48,27 @@ export default function HealthBar() {
 
   return (
     <LazyMotion features={domAnimation}>
-      <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.25rem' }}>
+      <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
         <div style={{
           padding: '2px', borderRadius: '3px',
           background: `linear-gradient(135deg, ${shieldColor} 0%, ${shieldColor}44 50%, ${shieldColor}11 100%)`,
-          transition: 'background 0.3s',
+          transition: 'background 0.4s',
           boxShadow: activeCue !== 'critical' ? `0 0 8px ${shieldColor}33` : 'none',
           width: '100%',
         }}>
           <div style={{
             transform: 'skewX(-8deg)', background: '#0a0a0a', borderRadius: '2px',
-            height: '140px', position: 'relative', overflow: 'hidden',
+            height: '140px', position: 'relative',
           }}>
-            <div style={{ transform: 'skewX(8deg)', height: '100%', position: 'relative' }}>
+            <div style={{ transform: 'skewX(8deg)', height: '100%', position: 'relative', overflow: 'hidden', borderRadius: '1px' }}>
               {isCritical && (
                 <div style={{
                   position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2,
                   background: 'radial-gradient(ellipse at center, transparent 40%, rgba(220,38,38,0.25) 100%)',
+                  transition: 'opacity 0.3s',
                 }} />
               )}
 
-              {/* Top-left: hearts */}
               <div style={{
                 position: 'absolute', top: '10px', left: '12px', zIndex: 1,
                 display: 'flex', gap: '4px', alignItems: 'center',
@@ -96,52 +78,50 @@ export default function HealthBar() {
                   const d = dead.has(i)
                   const col = hColor(i)
                   return (
-                    <m.svg
-                      key={i}
-                      width="22" height="22" viewBox="0 0 24 24"
-                      animate={d ? { scale: [1.2, 0], opacity: [1, 0] } : active ? { scale: [1, 1.1, 1] } : { scale: 0, opacity: 0.1 }}
-                      transition={d ? { duration: 0.35, ease: 'easeOut' } : active ? { duration: 0.7, repeat: Infinity, ease: 'easeInOut' } : {}}
-                      style={{ filter: active && !d ? (isCritical ? 'drop-shadow(0 0 4px rgba(220,38,38,0.7))' : undefined) : undefined }}
+                    <svg key={i} width="22" height="22" viewBox="0 0 24 24"
+                      style={{
+                        transform: d ? 'scale(0)' : active ? 'scale(1)' : 'scale(0.3)',
+                        opacity: d ? 0 : active ? 1 : 0.15,
+                        transition: d ? 'transform 0.35s ease-out, opacity 0.35s ease-out, filter 0.3s' : 'transform 0.7s ease-in-out, opacity 0.3s',
+                        filter: active && !d ? (isCritical ? 'drop-shadow(0 0 4px rgba(220,38,38,0.7))' : 'none') : 'none',
+                      }}
                     >
-                      <defs>
-                        <linearGradient id={`hg${i}`}>
-                          <stop offset="0%" stopColor={col} />
-                          <stop offset="100%" stopColor={col} stopOpacity="0.5" />
-                        </linearGradient>
-                      </defs>
+                      <linearGradient id={`hg${i}`}>
+                        <stop offset="0%" stopColor={col} />
+                        <stop offset="100%" stopColor={col} stopOpacity="0.5" />
+                      </linearGradient>
+                      <defs><linearGradient id={`hg${i}`}><stop offset="0%" stopColor={col} /><stop offset="100%" stopColor={col} stopOpacity="0.5" /></linearGradient></defs>
                       <path d={HEART_PATH} fill={d ? '#1a1a1a' : `url(#hg${i})`} stroke={d ? '#2a2a2a' : col} strokeWidth="0.4" opacity={d ? 0.2 : 1} />
                       {active && !d && <path d={HEART_PATH} fill="rgba(255,255,255,0.15)" transform="scale(0.65) translate(6, 3)" />}
-                    </m.svg>
+                    </svg>
                   )
                 })}
               </div>
 
-              {/* Top-right: shield */}
               <div style={{
                 position: 'absolute', top: '12px', right: '14px', zIndex: 1,
                 fontFamily: "'Geist Mono', monospace", fontSize: '9px', letterSpacing: '0.05em',
-                color: shieldColor,
+                color: shieldColor, transition: 'color 0.3s',
               }}>
                 ◆ SHIELD {pct}
               </div>
 
-              {/* Bottom: health bar */}
               <div style={{
                 position: 'absolute', bottom: '12px', left: '12px', right: '12px', zIndex: 1,
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px', fontFamily: "'Geist Mono', monospace", fontSize: '9px' }}>
-                  <span style={{ color: barColor }}>HP</span>
-                  <span style={{ color: barColor }}>{pct}</span>
+                  <span style={{ color: barColor, transition: 'color 0.3s' }}>HP</span>
+                  <span style={{ color: barColor, transition: 'color 0.3s' }}>{pct}</span>
                 </div>
-                <div style={{ height: '14px', background: '#111', borderRadius: '2px', position: 'relative', overflow: 'hidden' }}>
+                <div style={{ height: '14px', background: '#111', borderRadius: '2px', position: 'relative' }}>
                   <m.div
                     style={{
                       height: '100%', borderRadius: '2px',
                       background: `linear-gradient(90deg, ${barColor} 0%, ${barColor}cc 60%, ${barColor}88 100%)`,
-                      boxShadow: isCritical ? `inset 0 0 6px ${barColor}44, 0 0 4px ${barColor}33` : `inset 0 0 3px ${barColor}22`,
+                      boxShadow: isCritical ? `inset 0 0 6px ${barColor}44` : `inset 0 0 3px ${barColor}22`,
                     }}
                     animate={{ width: `${pct}%` }}
-                    transition={{ duration: 0.1, ease: 'easeOut' }}
+                    transition={{ duration: 0.12, ease: 'easeOut' }}
                   >
                     <div style={{ height: '5px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px 2px 0 0', margin: '0 1px' }} />
                   </m.div>
@@ -153,21 +133,6 @@ export default function HealthBar() {
                 </div>
               </div>
 
-              {/* Particle overlay over hearts */}
-              {particles.map((p) => (
-                <m.div
-                  key={p.id}
-                  initial={{ x: 45, y: 20, opacity: 1, scale: 1 }}
-                  animate={{ x: 45 + p.dx * 0.6, y: 20 + p.dy * 0.6, opacity: 0, scale: 0 }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
-                  style={{
-                    position: 'absolute', pointerEvents: 'none',
-                    width: p.r * 2, height: p.r * 2, borderRadius: '50%',
-                    background: '#f43f5e', marginLeft: -p.r, marginTop: -p.r,
-                    zIndex: 3,
-                  }}
-                />
-              ))}
             </div>
           </div>
         </div>
