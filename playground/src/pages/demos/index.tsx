@@ -68,7 +68,7 @@ export default function Demos(): JSX.Element {
                 <h3 style={{ color: demo.color, margin: '0 0 0.5rem' }}>
                   {demo.title}
                 </h3>
-                <p style={{ margin: 0, opacity: 0.8 }}>{demo.description}</p>
+                <p style={{ margin: 0, color: '#999' }}>{demo.description}</p>
               </Link>
             </div>
           ))}

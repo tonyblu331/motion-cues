@@ -42,6 +42,83 @@ body {
   font-size: 0.9rem;
 }
 
+.hero--primary {
+  --ifm-hero-background-color: #0d0d0d;
+  --ifm-hero-text-color: #e0e0e0;
+}
+
+.hero__subtitle {
+  color: #999;
+}
+
+.install-code {
+  background: #0a0a0a;
+  border: 1px solid #1a1a1a;
+  border-radius: 8px;
+  padding: 0.75rem 1.25rem;
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.9rem;
+  color: #00ff88;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  user-select: all;
+}
+
+.install-code:hover {
+  border-color: #00ff88;
+}
+
+.install-code-prompt {
+  color: #555;
+  user-select: none;
+}
+
+.install-code-text {
+  flex: 1;
+}
+
+.install-code-copy {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #555;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid #333;
+  border-radius: 4px;
+  transition: color 0.15s, border-color 0.15s;
+  user-select: none;
+}
+
+.install-code:hover .install-code-copy {
+  color: #00ff88;
+  border-color: #00ff88;
+}
+
+.button.button--secondary {
+  color: #e0e0e0;
+  border-color: #333;
+  background: #1a1a1a;
+}
+
+.button.button--secondary:hover {
+  background: #222;
+  border-color: #00ff88;
+}
+
+.button.button--primary {
+  background: #00ff88;
+  color: #000;
+  border-color: #00ff88;
+}
+
+.button.button--primary:hover {
+  background: #33ff9f;
+  border-color: #33ff9f;
+}
+
 h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
 h2 { font-size: 1.35rem; letter-spacing: -0.01em; }
 

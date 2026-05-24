@@ -10,101 +10,71 @@ npm install motion-cues
 
 `motion` is a peer dependency. React (`^19.0.0`) is optional — only needed for `/react`.
 
-## Why This Exists
+## The Problem
 
-### The Problem
-
-When animating with Motion, you often need to trigger side effects at specific points along an animation — show an element when progress passes 50%, fire an accessibility announcement when a transition completes, stagger children based on how far along a drive value has traveled.
-
-The naive approach uses Motion's `.on("change", ...)` listener:
+You animate something with Motion. At specific points in that animation, you need to trigger side effects — show an element at 50%, fire an announcement when done, stagger children by progress.
 
 ```ts
 progress.on("change", (v) => {
-  if (v > 0.5 && !wasHalf) {
-    // entered half
-  }
-  if (v < 0.5 && wasHalf) {
-    // exited half
-  }
+  if (v > 0.5 && !wasHalf) { /* entered half */ }
+  if (v < 0.5 && wasHalf)   { /* exited half */ }
   wasHalf = v > 0.5;
 });
 ```
 
-This works for one threshold. With three or four thresholds, per-element stagger, and bidirectional travel (open/close), the bookkeeping explodes. You need sorted thresholds, direction detection, deduplication, and cleanup logic — every time.
+This works for one threshold. With three or four thresholds, per-element stagger, and bidirectional travel, you're managing sorted lists, direction flags, deduplication, and cleanup — every time.
 
-### Why Not Just Use `useEffect` or `watch`?
+## What `motion-cues` Does
 
-- **`useEffect` / `useMemo` with dependency arrays** — these fire on every render, not on animation frames. They can't observe `MotionValue` changes without bridging through state, which defeats the purpose of Motion's direct DOM updates.
-- **`motionValue.on("change", ...)` directly** — fires every frame. If you only care about threshold crossings, 95% of those callbacks are wasted work. You also need to track previous state, handle direction, and manage cleanup manually.
-- **`useTransform` + `useMotionValueEvent`** — closer, but still per-frame. You'd need to build the threshold logic yourself.
+| Instead of… | `motion-cues` does… |
+|---|---|
+| Tracking `wasHalf`-style flags per threshold | Declare thresholds by name, once |
+| Filtering noise from 36+ per-frame callbacks | Fire **only** on crossings (4–8 calls) |
+| Writing direction-detection logic | Built-in ascending/descending awareness |
+| One `.on("change", ...)` per concern | One subscription, any number of cues |
 
-### What `motion-cues` Does
+### How It Stacks Up
 
-1. **One subscription** — `observeCue` registers a single `.on("change", ...)` listener internally.
-2. **Sorted thresholds** — thresholds are sorted once at creation. The hot path walks a pre-sorted array matching travel direction. Zero allocations per frame.
-3. **Only fires on crossings** — `onEnter` fires once when progress crosses a threshold upward. `onExit` fires once when it crosses downward. No per-frame noise.
-4. **Clean API** — `defineCue` declares thresholds by name. `observeCue` subscribes. `stop()` cleans up.
+| Approach | Fires on… | Threshold tracking | Direction | Bundle |
+|---|---|---|---|---|
+| Raw `.on("change", ...)` | Every frame | Manual | Manual | 0 |
+| `useEffect` + state bridge | Every render | Manual | No | 0 |
+| Per-frame helpers | Every frame | Manual | Manual | ~1 kB |
+| **`motion-cues`** | **Crossings only** | **Declarative** | **Automatic** | **~1.2 kB** |
 
-## Comparison
+### Pick the Right Tool
 
-| Approach | Per-frame callbacks | Threshold bookkeeping | Direction awareness | Cleanup | Bundle cost |
-|----------|:---:|:---:|:---:|:---:|:---:|
-| `motionValue.on("change", ...)` | Every frame | Manual (per threshold) | Manual | Manual | 0 |
-| `useEffect` + state bridge | Every render | Manual | No | Automatic | 0 |
-| `useTransform` + `useMotionValueEvent` | Every frame | Manual | Manual | Manual | ~1 kB |
-| `watch` (Vue) / signal effects | Every change | Manual | No | Automatic | Varies |
-| **`motion-cues`** | **Only on crossings** | **Declarative (`defineCue`)** | **Automatic** | **`stop()`** | **~1.2 kB** |
-
-### When to Use Each
-
-| Scenario | Recommended | Why |
-|----------|-------------|-----|
-| Read current value once | `motionValue.get()` | No subscription needed |
-| Drive another `MotionValue` | `useTransform` | Built for value-to-value mapping |
-| Trigger side effects at thresholds | `motion-cues` | Fires only on crossings, not every frame |
-| Animate DOM directly every frame | `motionValue.on("change", ...)` | You need every intermediate value |
-| Conditional rendering based on animation progress | `useCueState` | Re-renders only when a threshold flips |
-| Multiple consumers of the same thresholds | `motion-cues` + `createCueBus` | One observer, many subscribers |
+| When you need… | Use… |
+|---|---|
+| Current value once | `motionValue.get()` |
+| One value to drive another | `useTransform` |
+| **Side effects at specific progress points** | **`motion-cues`** |
+| Every intermediate DOM value | `motionValue.on("change", ...)` |
+| **Conditional render by progress** | **`useCueState`** |
+| **One observer, many consumers** | **`motion-cues` + `createCueBus`** |
 
 ## Performance
 
-### Allocation Profile
+When a 600ms animation runs at 60fps, `.on("change", ...)` fires ~36 callbacks. With 4 thresholds, that's 144 manual comparisons.
 
-| Phase | Allocations |
-|-------|-------------|
-| `defineCue` | 1 object (the cue definition) |
-| `observeCue` setup | 2 sorted arrays (ascending + descending) + 1 flags object |
-| Per-frame (hot path) | **0** — reuses pre-sorted arrays, no object creation |
-| Threshold crossing | 1 context object (passed to callback) |
-| `stop()` | 0 (unless `emitExitsOnStop: true`, then 1 context per active cue) |
-
-### Why Zero Per-Frame Allocation Matters
-
-A 60fps animation fires `.on("change", ...)` ~60 times per second. Over a 600ms transition, that's ~36 callbacks. If your handler creates objects, compares state, or branches on multiple thresholds, you're allocating and garbage-collecting on every frame — which can cause jank on low-end devices.
-
-`motion-cues` front-loads all work:
+`motion-cues` front-loads the work — thresholds are sorted once at `defineCue`, and the hot path walks a pre-sorted array. Zero allocations per frame. Only crossings fire callbacks.
 
 ```
 defineCue("wave", { a: 0.1, b: 0.4, c: 0.7 })
-  → sorts thresholds once: [a, b, c] (ascending) / [c, b, a] (descending)
+  → sorts once: [a, b, c] ascending / [c, b, a] descending
 
 observeCue(progress, wave, { onEnter, onExit })
-  → registers ONE .on("change", ...) listener
-  → per frame: compare value against pre-sorted array, skip if unchanged
-  → fires callback ONLY when a threshold is crossed
+  → one .on("change", ...) listener
+  → each frame: compare, skip if unchanged, fire only on crossing
 ```
 
-### Benchmark (Conceptual)
+| Metric | `.on("change", ...)` | `motion-cues` |
+|---|---|---|
+| Callbacks | ~36 | 4–8 |
+| Objects allocated | 36+ | 4–8 |
+| Threshold comparisons | 144 | 36 |
 
-For a cue with 4 thresholds over a 600ms animation at 60fps:
-
-| Metric | `on("change", ...)` | `motion-cues` |
-|--------|---------------------|---------------|
-| Callbacks fired | ~36 | 4–8 (only crossings) |
-| Objects allocated | 36+ (per handler) | 4–8 (context objects) |
-| Threshold comparisons | 144 (4 thresholds × 36 frames) | 36 (early exit on sorted walk) |
-
-The difference is small for one cue. It compounds when you have multiple cues driving multiple elements — the stagger pattern in the examples section uses one cue with 3 thresholds across many children. With `motion-cues`, that's still one subscription.
+One cue, small difference. Compound across multiple cues and staggered children — `motion-cues` stays at one subscription.
 
 ## Quickstart
 
@@ -177,7 +147,6 @@ function StaggeredList() {
     }),
   []);
 
-  // Animate progress once — children appear at their thresholds
   const open = () => animate(progress, 1, { duration: 0.6 });
 }
 ```
@@ -209,13 +178,11 @@ observeCue(progress, TRANSITION, {
 Cues work with any numeric range, not just `[0, 1]`:
 
 ```ts
-// Scroll position in pixels
 const SCROLL = defineCue("scroll", {
   headerHidden: 200,
   backToTopVisible: 600,
 }, { range: [0, 1200] });
 
-// Overlay position (100 → 0)
 const OVERLAY = defineCue("overlay", {
   visible: 15,
   full: 0,
@@ -232,15 +199,12 @@ import { createCueBus, defineCue, observeCue } from "motion-cues";
 const bus = createCueBus();
 const FLOOD = defineCue("flood", { half: 0.5, full: 1 });
 
-// One observer, many subscribers
 observeCue(progress, FLOOD, { bus });
 
-// Subscriber A — drives animation
 bus.subscribe(() => {
   if (bus.has("flood", "full")) startNextPhase();
 });
 
-// Subscriber B — drives analytics
 bus.subscribe(() => {
   if (bus.has("flood", "half")) track("halfway");
 });
@@ -279,7 +243,6 @@ const CUE = defineCue("my-cue", {
   third: 0.75,
 });
 
-// Custom range (default is [0, 1])
 const SCROLL = defineCue("scroll", { visible: 200 }, { range: [0, 1000] });
 ```
 
@@ -289,17 +252,17 @@ Subscribe to threshold crossings. Returns `stop()`.
 
 ```ts
 const stop = observeCue(motionValue, CUE, {
-  initialSync: true,  // fire onEnter for already-active thresholds (default: true)
-  emitExitsOnStop: false, // fire onExit for all active cues when stop() is called
-  bus: myBus,         // optional fan-out bus
-  onEnter: (key, ctx) => { /* threshold crossed upward */ },
-  onExit: (key, ctx) => { /* threshold crossed downward */ },
+  initialSync: true,
+  emitExitsOnStop: false,
+  bus: myBus,
+  onEnter: (key, ctx) => {},
+  onExit: (key, ctx) => {},
 });
 
 stop(); // unsubscribe
 ```
 
-The `ctx` object provides: `value`, `progress` (normalized 0-1), `wasActive`, `direction` (`"ascending" | "descending" | "none"`), and `velocity`.
+`ctx` provides: `value`, `progress` (normalized 0-1), `wasActive`, `direction` (`"ascending" | "descending" | "none"`), `velocity`.
 
 ### `createCueBus()`
 
@@ -307,10 +270,10 @@ Shared store for fan-out. Pass `bus` to `observeCue`, then subscribe.
 
 ```ts
 const bus = createCueBus();
-bus.has("cue-name", "threshold"); // boolean
-bus.get("cue-name");              // { triggered: Set<string> }
-bus.reset("cue-name");            // clear all triggered keys
-bus.subscribe(() => { ... });     // returns unsubscribe fn
+bus.has("cue-name", "threshold");
+bus.get("cue-name");
+bus.reset("cue-name");
+bus.subscribe(() => {});
 ```
 
 ### `useCueState(source, cue, options?)`
@@ -319,8 +282,6 @@ React hook. Returns `Record<K, boolean>` of active thresholds.
 
 ```ts
 const flags = useCueState(motionValue, CUE);
-// flags.first  → boolean
-// flags.second → boolean
 ```
 
 Backed by `useSyncExternalStore`. No `useEffect`. Re-renders only on threshold flips.
