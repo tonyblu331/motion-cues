@@ -4,6 +4,7 @@ import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
 import { useAutoPlay } from '../../hooks/useAutoPlay';
 import DemoControls from './DemoControls';
+import CueReadout, { cueItemsFromSchema } from './CueReadout';
 
 const dashboardCue = defineCue("dashboard", {
   idle: 0,
@@ -31,13 +32,13 @@ function Sparkline({ progress, color }: { progress: number; color: string }) {
   const points = dataPoints
     .map((v, i) => {
       const x = (i / (dataPoints.length - 1)) * 200;
-      const y = 40 - v * 30 * progress;
+      const y = 34 - v * 26 * progress;
       return `${x},${y}`;
     })
     .join(' ');
 
   return (
-    <svg width="200" height="50" style={{ overflow: 'visible' }}>
+    <svg width="200" height="38" style={{ overflow: 'visible', width: '100%' }}>
       <polyline points={points} fill="none" stroke={color} strokeWidth="2" />
     </svg>
   );
@@ -60,33 +61,36 @@ export default function Dashboard() {
 
   return (
     <LazyMotion features={domAnimation}>
-      <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
+      <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', width: '100%' }}>
         <div
           style={{
-            padding: '1rem 1.5rem',
-            borderRadius: '8px',
+            padding: '0.7rem 1rem',
+            borderRadius: '999px',
             background: activeStatusColor,
             color: '#fff',
             fontWeight: 'bold',
             textTransform: 'capitalize',
             textAlign: 'center',
+            fontFamily: "'Space Mono', 'Geist Mono', monospace",
+            fontSize: '0.75rem',
+            letterSpacing: '0.08em',
           }}
         >
           Status: {activeCue}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', width: '100%' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.75rem', width: '100%' }}>
           {metrics.map((m) => (
             <div
               key={m.label}
               style={{
-                padding: '1rem',
+                padding: '0.75rem 0.9rem',
                 borderRadius: '8px',
                 background: '#1a1a1a',
                 border: '1px solid #2a2a2a',
               }}
             >
-              <div style={{ marginBottom: '0.5rem', fontWeight: 'bold', color: m.color }}>
+              <div style={{ marginBottom: '0.35rem', fontWeight: 'bold', color: m.color }}>
                 {m.label}
               </div>
               <Sparkline progress={sliderVal} color={m.color} />
@@ -94,6 +98,7 @@ export default function Dashboard() {
           ))}
         </div>
 
+        <CueReadout title="Dashboard cue map" cues={cueItemsFromSchema(dashboardCue.schema, statusColors)} active={activeCue} progress={progress} />
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>

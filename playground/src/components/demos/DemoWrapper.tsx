@@ -12,27 +12,29 @@ export default function DemoWrapper({ title, description, children }: DemoWrappe
       <a
         href="/motion-cues/demos"
         style={{
-          color: '#00cc6a',
+          color: 'var(--nd-accent)',
           textDecoration: 'none',
           fontSize: '0.875rem',
           display: 'inline-block',
           marginBottom: '1.5rem',
+          fontFamily: "'Space Mono', monospace",
+          letterSpacing: '0.04em',
         }}
       >
         ← Back to Demos
       </a>
-      <h1 style={{ fontFamily: "'Geist', 'Inter', -apple-system, sans-serif", margin: '0 0 0.5rem' }}>
+      <h1 style={{ fontFamily: "'Space Grotesk', 'Geist', 'Inter', -apple-system, sans-serif", fontWeight: 300, letterSpacing: '-0.03em', margin: '0 0 0.5rem' }}>
         {title}
       </h1>
-      <p style={{ color: '#b3b3b3', margin: '0 0 2rem', fontSize: '1rem', lineHeight: 1.5 }}>
+      <p style={{ color: 'var(--nd-text-secondary)', margin: '0 0 2rem', fontSize: '1rem', lineHeight: 1.5 }}>
         {description}
       </p>
       <div
         style={{
           padding: '2rem',
           borderRadius: '12px',
-          background: '#111',
-          border: '1px solid #1a1a1a',
+          background: 'var(--nd-surface)',
+          border: '1px solid var(--nd-border)',
           minHeight: '400px',
         }}
       >

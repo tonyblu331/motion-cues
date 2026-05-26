@@ -14,12 +14,17 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} — Motion Cues</title>
     {description && <meta name="description" content={description} />}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   </head>
-  <body style="background: #0d0d0d; color: #e6e6e6; font-family: 'Geist', 'Inter', -apple-system, sans-serif; margin: 0; min-height: 100vh;">
-    <nav style="display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid #1a1a1a;">
-      <a href="/motion-cues/" style="color: #00ff88; text-decoration: none; font-weight: bold;">Motion Cues</a>
-      <a href="/motion-cues/getting-started" style="color: #808080; text-decoration: none; font-size: 0.875rem;">Docs</a>
-      <a href="/motion-cues/demos" style="color: #00cc6a; text-decoration: none; font-size: 0.875rem;">Demos</a>
+  <body style="background: var(--nd-black); color: var(--nd-text-primary); font-family: 'Space Grotesk', 'Geist', 'Inter', -apple-system, sans-serif; margin: 0; min-height: 100vh;">
+    <nav style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1.5rem; border-bottom: 1px solid var(--nd-border); background: rgba(0,0,0,0.78); backdrop-filter: blur(18px); position: sticky; top: 0; z-index: 10;">
+      <a href="/motion-cues/" style="color: var(--nd-accent); text-decoration: none; font-family: 'Space Mono', monospace; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">Motion Cues</a>
+      <div style="display: flex; gap: 1.5rem;">
+        <a href="/motion-cues/getting-started" style="color: var(--nd-text-secondary); text-decoration: none; font-family: 'Space Mono', monospace; font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase;">Docs</a>
+        <a href="/motion-cues/demos" style="color: var(--nd-text-primary); text-decoration: none; font-family: 'Space Mono', monospace; font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase;">Demos</a>
+      </div>
     </nav>
     <slot />
   </body>

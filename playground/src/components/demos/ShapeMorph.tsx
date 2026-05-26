@@ -4,6 +4,7 @@ import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
 import { useAutoPlay } from '../../hooks/useAutoPlay';
 import DemoControls from './DemoControls';
+import CueReadout, { cueItemsFromSchema } from './CueReadout';
 
 const morphCue = defineCue("morph", {
   circle: 0,
@@ -18,6 +19,7 @@ const paths: Record<string, string> = {
 };
 
 const pathKeys = Object.keys(paths);
+const cueColors: Record<string, string> = { circle: '#00d4ff', square: '#00cc6a', triangle: '#ffb020' };
 
 export default function ShapeMorph() {
   const progress = useMotionValue(0);
@@ -52,6 +54,7 @@ export default function ShapeMorph() {
           />
         </m.svg>
 
+        <CueReadout title="Shape cue map" cues={cueItemsFromSchema(morphCue.schema, cueColors)} active={activeCue} progress={progress} />
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>

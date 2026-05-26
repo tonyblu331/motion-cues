@@ -11,7 +11,7 @@ export default function DemoControls({
   isPlaying: boolean
   onToggle: () => void
 }) {
-  const [val, setVal] = useState(0)
+  const [val, setVal] = useState(() => progress.get())
 
   useMountEffect(() => progress.on('change', (v: number) => setVal(v)))
 

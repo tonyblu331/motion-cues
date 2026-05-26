@@ -11,10 +11,26 @@
   --sl-color-gray-6: #1a1a1a;
   --sl-color-black: #0d0d0d;
   --sl-font: 'Geist Mono', 'JetBrains Mono', 'Fira Code', monospace;
+
+  --nd-black: #000000;
+  --nd-ink: #050505;
+  --nd-surface: #0f0f0f;
+  --nd-surface-raised: #171717;
+  --nd-surface-soft: #202020;
+  --nd-border: #242424;
+  --nd-border-visible: #363636;
+  --nd-text-disabled: #666666;
+  --nd-text-secondary: #9a9a9a;
+  --nd-text-primary: #e8e8e8;
+  --nd-text-display: #ffffff;
+  --nd-accent: #00cc6a;
+  --nd-danger: #ff3b30;
+  --nd-warning: #ffb020;
+  --nd-cyan: #00d4ff;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Geist', 'Inter', -apple-system, sans-serif;
+  font-family: 'Space Grotesk', 'Geist', 'Inter', -apple-system, sans-serif;
 }
 
 .install-code {

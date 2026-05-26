@@ -4,6 +4,7 @@ import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
 import { useAutoPlay } from '../../hooks/useAutoPlay';
 import DemoControls from './DemoControls';
+import CueReadout, { cueItemsFromSchema } from './CueReadout';
 
 const navCue = defineCue("nav", {
   compact: 0,
@@ -13,6 +14,7 @@ const navCue = defineCue("nav", {
 });
 
 const navItems = ['Home', 'Projects', 'About', 'Contact'];
+const cueColors: Record<string, string> = { compact: '#64748b', normal: '#00d4ff', expanded: '#00cc6a', full: '#f4f4f4' };
 
 const contentByCue: Record<string, string> = {
   compact: 'Compact navigation bar',
@@ -101,6 +103,7 @@ export default function NavMorph() {
           {contentByCue[activeCue]}
         </div>
 
+        <CueReadout title="Navigation cue map" cues={cueItemsFromSchema(navCue.schema, cueColors)} active={activeCue} progress={progress} />
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>
