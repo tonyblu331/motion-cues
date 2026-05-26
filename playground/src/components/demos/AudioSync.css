@@ -1,0 +1,83 @@
+.audio-sync {
+  position: relative;
+  width: 100%;
+  min-height: calc(100vh - 45px);
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(28px, 4vw, 58px) clamp(24px, 4.6vw, 70px) clamp(34px, 5vw, 68px);
+  box-sizing: border-box;
+  color: #f4f4f4;
+  background:
+    radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--audio-accent), transparent calc(92% - var(--audio-energy) * 12%)), transparent 36%),
+    radial-gradient(circle at 12% 88%, rgba(255,45,85,.11), transparent 30%),
+    #030303;
+  font-family: 'Space Mono', 'Geist Mono', monospace;
+}
+
+.audio-sync__canvas,
+.audio-sync__shade,
+.audio-sync__rings,
+.audio-sync__notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.audio-sync__canvas {
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.audio-sync__shade {
+  z-index: 2;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 0 30%, rgba(0,0,0,.08) 54%, rgba(0,0,0,.84) 100%),
+    linear-gradient(180deg, rgba(255,255,255,.018), transparent 22%, rgba(0,0,0,.34));
+}
+
+.audio-sync__rings {
+  z-index: 0;
+  opacity: calc(.18 + var(--audio-space) * .26);
+  transform: scale(calc(.94 + var(--audio-bass) * .08));
+  background:
+    radial-gradient(circle at center, transparent 0 24%, rgba(255,255,255,.045) 24.15% 24.3%, transparent 24.5% 100%),
+    radial-gradient(circle at center, transparent 0 38%, rgba(255,255,255,.032) 38.15% 38.3%, transparent 38.5% 100%),
+    radial-gradient(circle at center, transparent 0 52%, rgba(255,255,255,.022) 52.15% 52.3%, transparent 52.5% 100%);
+}
+
+.audio-sync__notes {
+  z-index: 3;
+  overflow: hidden;
+}
+
+.audio-sync__note {
+  position: absolute;
+  width: clamp(22px, 3.7vw, 54px);
+  height: clamp(22px, 3.7vw, 54px);
+  overflow: visible;
+  fill: color-mix(in srgb, var(--audio-accent), #ffffff 42%);
+  opacity: 0;
+}
+
+.audio-sync__controls {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: clamp(28px, 4vw, 56px);
+  width: min(100% - 48px, 420px);
+  transform: translateX(-50%);
+}
+
+.audio-sync__controls > div {
+  max-width: none !important;
+  background: rgba(0,0,0,.44) !important;
+  backdrop-filter: blur(16px);
+}
+
+@media (max-width: 760px) {
+  .audio-sync {
+    padding: 26px 22px 118px;
+  }
+}

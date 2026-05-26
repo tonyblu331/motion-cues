@@ -1,11 +1,45 @@
 ---
 import DemoLayout from '../../layouts/DemoLayout.astro';
-import DemoWrapper from '../../components/demos/DemoWrapper';
 import HealthBar from '../../components/demos/HealthBar';
+import '../../components/demos/HealthBar.css';
 ---
 
-<DemoLayout title="FPS Health Bar Demo" description="Nothing-inspired game HUD with cue-driven hearts, status bands, and damage pulse">
-  <DemoWrapper title="FPS Health Bar" description="Nothing-inspired game HUD with cue-driven hearts, status bands, and damage pulse">
-    <HealthBar client:load />
-  </DemoWrapper>
+<DemoLayout title="FPS Health Bar Demo" description="Full-screen FPS HUD with spring-driven health, armor, cue state, and damage feedback">
+  <main class="health-page">
+    <section class="health-stage" aria-label="FPS health bar demo stage">
+      <a class="health-back" href="/motion-cues/demos">← Back to Demos</a>
+      <HealthBar client:load />
+    </section>
+  </main>
 </DemoLayout>
+
+<style>
+  .health-page {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .health-stage {
+    position: relative;
+    width: 100%;
+    min-height: calc(100vh - 45px);
+    overflow: hidden;
+    background: #050505;
+  }
+
+  .health-back {
+    position: absolute;
+    z-index: 12;
+    left: clamp(18px, 2.4vw, 34px);
+    bottom: clamp(18px, 3vh, 32px);
+    color: var(--nd-accent);
+    text-decoration: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+</style>

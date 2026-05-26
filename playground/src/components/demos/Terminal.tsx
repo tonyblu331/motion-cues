@@ -1,82 +1,134 @@
-import { useState } from 'react'
-import { useMotionValue, useSpring, LazyMotion, m, domAnimation } from 'motion/react'
+import { useMemo, useState } from 'react'
+import {
+  LazyMotion,
+  domAnimation,
+  m,
+  useMotionValue,
+  useMotionValueEvent,
+  useSpring,
+} from 'motion/react'
 import { defineCue, observeCue } from 'motion-cues'
 import { useMountEffect } from '../../hooks/useMountEffect'
 import { useAutoPlay } from '../../hooks/useAutoPlay'
 import DemoControls from './DemoControls'
-import CueReadout, { cueItemsFromSchema } from './CueReadout'
 
-const terminalCue = defineCue('terminal', { init: 0, loading: 0.2, processing: 0.5, complete: 0.8 })
+type TerminalPass = 'receive' | 'resolve' | 'compose' | 'paint' | 'settle'
+type CueDirection = 'ascending' | 'descending' | 'none'
 
-const lines = [
-  { cue: 'init', text: '$ initializing system...' },
-  { cue: 'loading', text: '> Loading modules... done' },
-  { cue: 'processing', text: '> Processing data... done' },
-  { cue: 'complete', text: '✓ System ready.' },
+interface CueContext {
+  readonly progress: number
+  readonly direction: CueDirection
+}
+
+interface TerminalLine {
+  pass: TerminalPass
+  at: number
+  command: string
+}
+
+const terminalCue = defineCue('terminal.pass', {
+  receive: 0.08,
+  resolve: 0.28,
+  compose: 0.48,
+  paint: 0.68,
+  settle: 0.86,
+} satisfies Record<TerminalPass, number>)
+
+const terminalLines: TerminalLine[] = [
+  { pass: 'receive', at: 0.08, command: '$ motion-cues stream' },
+  { pass: 'resolve', at: 0.28, command: 'cue threshold crossed' },
+  { pass: 'compose', at: 0.48, command: 'spring value trails target' },
+  { pass: 'paint', at: 0.68, command: 'line enters the buffer' },
+  { pass: 'settle', at: 0.86, command: 'terminal rests' },
 ]
+
+function pct(value: number) {
+  return `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`
+}
+
+function formatEvent(type: 'enter' | 'exit', pass: string, ctx: CueContext) {
+  return `${type} ${pass} · ${ctx.direction} · ${pct(ctx.progress)}`
+}
 
 export default function Terminal() {
   const progress = useMotionValue(0)
-  const spring = useSpring(progress, { stiffness: 200, damping: 20 })
-  const [activeCue, setActiveCue] = useState('')
-  const [completed, setCompleted] = useState(new Set<string>())
+  const spring = useSpring(progress, { stiffness: 170, damping: 22, mass: 0.7 })
+  const [targetProgress, setTargetProgress] = useState(0)
+  const [springProgress, setSpringProgress] = useState(0)
+  const [activePass, setActivePass] = useState<TerminalPass | ''>('')
+  const [lastEvent, setLastEvent] = useState('waiting')
 
   const { isPlaying, toggle, containerRef } = useAutoPlay(progress)
 
   useMountEffect(() => observeCue(spring, terminalCue, {
-    onEnter: (key) => {
-      setActiveCue(key)
-      setCompleted((prev) => new Set(prev).add(key))
+    onEnter: (key, ctx) => {
+      setActivePass(key)
+      setLastEvent(formatEvent('enter', key, ctx))
+    },
+    onExit: (key, ctx) => {
+      setActivePass((current) => (current === key ? '' : current))
+      setLastEvent(formatEvent('exit', key, ctx))
     },
   }))
 
-  const statusColors: Record<string, string> = {
-    init: '#888',
-    loading: '#f59e0b',
-    processing: '#10b981',
-    complete: '#10b981',
-  }
+  useMotionValueEvent(progress, 'change', setTargetProgress)
+  useMotionValueEvent(spring, 'change', setSpringProgress)
+
+  const visibleLines = useMemo(
+    () => terminalLines.filter((line, index) => index === 0 || springProgress >= line.at - 0.035),
+    [springProgress],
+  )
+
+  const lag = Math.abs(targetProgress - springProgress)
 
   return (
     <LazyMotion features={domAnimation}>
-      <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
-        <div style={{
-          background: '#1a1a1a', borderRadius: '8px', padding: '1.25rem',
-          fontFamily: "'Geist Mono', 'Courier New', monospace", fontSize: '0.875rem',
-          minHeight: '180px', width: '100%', display: 'flex', flexDirection: 'column',
-        }}>
-          <div style={{ flex: 1 }}>
-            {lines.map((line) => {
-              const isActive = activeCue === line.cue
-              const done = completed.has(line.cue)
+      <section ref={containerRef} className="terminal-pass-demo" aria-label="Terminal pass demo">
+        <m.div
+          className="terminal-pass-demo__window"
+          animate={{ y: lag > 0.06 ? -2 : 0 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+        >
+          <header className="terminal-pass-demo__header">
+            <span>terminal</span>
+            <strong>{activePass || 'waiting'}</strong>
+          </header>
+
+          <ol className="terminal-pass-demo__stream">
+            {terminalLines.map((line, index) => {
+              const isVisible = visibleLines.includes(line)
+              const isActive = activePass === line.pass
+              const isPast = springProgress >= line.at
+
               return (
-                <div
-                  key={line.cue}
-                  style={{
-                    color: done ? '#10b981' : isActive ? '#f59e0b' : '#555',
-                    marginBottom: '0.5rem',
-                    opacity: done || isActive ? 1 : 0.25,
-                    transition: 'color 0.3s, opacity 0.3s',
+                <m.li
+                  key={line.pass}
+                  className={isActive ? 'is-active' : ''}
+                  initial={false}
+                  animate={{
+                    opacity: isVisible ? 1 : 0,
+                    x: isVisible ? 0 : -18,
+                    y: isVisible ? 0 : 14,
                   }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.8, delay: isVisible ? index * 0.025 : 0 }}
+                  aria-hidden={!isVisible}
                 >
-                  {line.text}
-                </div>
+                  <span className="terminal-pass-demo__index">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="terminal-pass-demo__command">{line.command}</span>
+                  <span className="terminal-pass-demo__cursor">{isActive ? '▌' : isPast ? '·' : ''}</span>
+                </m.li>
               )
             })}
-          </div>
-          <div style={{
-            marginTop: 'auto', paddingTop: '0.75rem',
-            borderTop: '1px solid #222',
-            fontSize: '0.7rem', color: statusColors[activeCue] || '#555',
-            fontStyle: 'italic',
-          }}>
-            {activeCue ? `▸ state: ${activeCue}` : '▸ waiting...'}
-          </div>
-        </div>
+          </ol>
 
-        <CueReadout title="Terminal cue map" cues={cueItemsFromSchema(terminalCue.schema, statusColors)} active={activeCue} progress={progress} />
+          <footer className="terminal-pass-demo__footer">
+            <span>{lastEvent}</span>
+            <span>target {pct(targetProgress)} / spring {pct(springProgress)}</span>
+          </footer>
+        </m.div>
+
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
-      </div>
+      </section>
     </LazyMotion>
   )
 }

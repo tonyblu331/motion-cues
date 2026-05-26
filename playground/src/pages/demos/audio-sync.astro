@@ -1,11 +1,45 @@
 ---
 import DemoLayout from '../../layouts/DemoLayout.astro';
-import DemoWrapper from '../../components/demos/DemoWrapper';
 import AudioSync from '../../components/demos/AudioSync';
+import '../../components/demos/AudioSync.css';
 ---
 
-<DemoLayout title="Audio Sync Demo" description="Synthetic song engine driven by arrangement, bass, drums, lead, and CueBus fan-out">
-  <DemoWrapper title="Audio Sync" description="Synthetic song engine driven by arrangement, bass, drums, lead, and CueBus fan-out">
-    <AudioSync client:load />
-  </DemoWrapper>
+<DemoLayout title="Audio Sync Demo" description="FFT particle field with beat cues, spatial noise, and musical note motion">
+  <main class="audio-page">
+    <section class="audio-stage" aria-label="Audio sync FFT particle demo stage">
+      <a class="audio-back" href="/motion-cues/demos">← Back to Demos</a>
+      <AudioSync client:load />
+    </section>
+  </main>
 </DemoLayout>
+
+<style>
+  .audio-page {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .audio-stage {
+    position: relative;
+    width: 100%;
+    min-height: calc(100vh - 45px);
+    overflow: hidden;
+    background: #030303;
+  }
+
+  .audio-back {
+    position: absolute;
+    z-index: 12;
+    left: clamp(18px, 2.4vw, 34px);
+    bottom: clamp(18px, 3vh, 32px);
+    color: var(--nd-accent);
+    text-decoration: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+</style>

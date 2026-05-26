@@ -2,10 +2,11 @@
 import DemoLayout from '../../layouts/DemoLayout.astro';
 import DemoWrapper from '../../components/demos/DemoWrapper';
 import Terminal from '../../components/demos/Terminal';
+import '../../components/demos/Terminal.css';
 ---
 
-<DemoLayout title="Terminal Demo" description="Sequential cue-driven output with phase indicators">
-  <DemoWrapper title="Terminal" description="Sequential cue-driven output with phase indicators">
+<DemoLayout title="Terminal Demo" description="Minimal terminal stream where cue passes slide and fade through a spring buffer">
+  <DemoWrapper title="Terminal" description="One cue map, one event line, no duplicate badges">
     <Terminal client:load />
   </DemoWrapper>
 </DemoLayout>
