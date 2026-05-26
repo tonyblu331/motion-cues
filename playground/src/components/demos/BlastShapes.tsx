@@ -4,12 +4,14 @@ import { defineCue, observeCue } from 'motion-cues'
 import { useMountEffect } from '../../hooks/useMountEffect'
 import { useAutoPlay } from '../../hooks/useAutoPlay'
 import DemoControls from './DemoControls'
+import CueReadout, { cueItemsFromSchema } from './CueReadout'
 
 const blastCue = defineCue('blast', { idle: 0, expanding: 0.35, peak: 0.7, fading: 1 })
 
 const shapeTypes = ['circle', 'square', 'triangle', 'hexagon', 'diamond'] as const
 type ShapeType = (typeof shapeTypes)[number]
 const palette = ['#64748b', '#06b6d4', '#f59e0b', '#f43f5e']
+const cueColors: Record<string, string> = { idle: '#64748b', expanding: '#06b6d4', peak: '#f59e0b', fading: '#f43f5e' }
 
 const W = 280
 const H = 260
@@ -278,6 +280,7 @@ export default function BlastShapes() {
           )}
         </svg>
 
+        <CueReadout title="Blast cue map" cues={cueItemsFromSchema(blastCue.schema, cueColors)} active={activeCue} progress={progress} />
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>

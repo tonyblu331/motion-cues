@@ -12,6 +12,9 @@ export default defineConfig({
       logo: { src: '/src/assets/logo.svg' },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/tonyblu331/motion-cues' }],
       customCss: ['./src/assets/app.css'],
+      components: {
+        MarkdownContent: './src/components/overrides/MarkdownContent.astro',
+      },
       sidebar: [
         { label: 'Getting Started', slug: 'getting-started' },
         {

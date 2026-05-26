@@ -4,6 +4,7 @@ import { defineCue, observeCue } from 'motion-cues'
 import { useMountEffect } from '../../hooks/useMountEffect'
 import { useAutoPlay } from '../../hooks/useAutoPlay'
 import DemoControls from './DemoControls'
+import CueReadout, { cueItemsFromSchema } from './CueReadout'
 
 const terminalCue = defineCue('terminal', { init: 0, loading: 0.2, processing: 0.5, complete: 0.8 })
 
@@ -73,6 +74,7 @@ export default function Terminal() {
           </div>
         </div>
 
+        <CueReadout title="Terminal cue map" cues={cueItemsFromSchema(terminalCue.schema, statusColors)} active={activeCue} progress={progress} />
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>

@@ -1,0 +1,237 @@
+---
+import '@astrojs/starlight/style/markdown.css';
+---
+
+<div class="sl-markdown-content">
+  <button id="copy-page-btn" class="copy-md-btn" type="button" aria-label="Copy entire page as Markdown">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    Copy page as Markdown
+  </button>
+  <slot />
+</div>
+
+<script>
+  function htmlToMarkdown(el) {
+    let md = ''
+    for (const node of el.childNodes) {
+      if (node.nodeType === 3) {
+        md += node.textContent
+        continue
+      }
+      if (node.nodeType !== 1) continue
+      const tag = node.tagName.toLowerCase()
+
+      if (tag === 'h1') md += '# ' + node.textContent + '\n\n'
+      else if (tag === 'h2') md += '## ' + node.textContent + '\n\n'
+      else if (tag === 'h3') md += '### ' + node.textContent + '\n\n'
+      else if (tag === 'h4') md += '#### ' + node.textContent + '\n\n'
+      else if (tag === 'h5') md += '##### ' + node.textContent + '\n\n'
+      else if (tag === 'h6') md += '###### ' + node.textContent + '\n\n'
+      else if (tag === 'p') { md += htmlToMarkdown(node) + '\n\n' }
+      else if (tag === 'pre') {
+        const code = node.querySelector('code')
+        const text = (code || node).textContent
+        const lang = code?.className?.match(/language-(\w+)/)?.[1] || ''
+        md += '```' + lang + '\n' + text + '\n```\n\n'
+      }
+      else if (tag === 'code' && node.parentElement?.tagName !== 'PRE') {
+        md += '`' + node.textContent + '`'
+      }
+      else if (tag === 'strong' || tag === 'b') md += '**' + htmlToMarkdown(node) + '**'
+      else if (tag === 'em' || tag === 'i') md += '*' + htmlToMarkdown(node) + '*'
+      else if (tag === 'a') md += '[' + node.textContent + '](' + node.getAttribute('href') + ')'
+      else if (tag === 'ul') {
+        for (const li of node.querySelectorAll(':scope > li')) {
+          md += '- ' + htmlToMarkdown(li) + '\n'
+        }
+        md += '\n'
+      }
+      else if (tag === 'ol') {
+        node.querySelectorAll(':scope > li').forEach((li, i) => {
+          md += (i + 1) + '. ' + htmlToMarkdown(li) + '\n'
+        })
+        md += '\n'
+      }
+      else if (tag === 'table') {
+        for (const row of node.querySelectorAll('tr')) {
+          md += '| ' + [...row.querySelectorAll('th, td')].map(c => c.textContent.trim()).join(' | ') + ' |\n'
+          if (row === node.querySelector('tr')) {
+            md += '| ' + [...row.querySelectorAll('th, td')].map(() => '---').join(' | ') + ' |\n'
+          }
+        }
+        md += '\n'
+      }
+      else if (tag === 'hr') md += '---\n\n'
+      else if (tag === 'blockquote') { md += '> ' + htmlToMarkdown(node) + '\n\n' }
+      else if (tag === 'img') md += '![' + (node.alt || '') + '](' + node.src + ')\n\n'
+      else if (tag === 'br') md += '\n'
+      else if (tag === 'li' || tag === 'span' || tag === 'div' || tag === 'section' || tag === 'aside' || tag === 'details' || tag === 'summary') {
+        md += htmlToMarkdown(node)
+      }
+      else { md += htmlToMarkdown(node) }
+    }
+    return md
+  }
+
+  function nextSectionHeading(current) {
+    const level = parseInt(current.tagName[1])
+    let el = current.nextElementSibling
+    while (el) {
+      const m = el.tagName.match(/^H(\d)$/)
+      if (m && parseInt(m[1]) <= level) return el
+      el = el.nextElementSibling
+    }
+    return null
+  }
+
+  function getSectionEls(start, end) {
+    const els = []
+    let el = start.nextElementSibling
+    while (el && el !== end) {
+      els.push(el)
+      el = el.nextElementSibling
+    }
+    return els
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+  }
+
+  function flashBtn(btn, original) {
+    btn.textContent = 'Copied!'
+    btn.dataset.copied = 'true'
+    setTimeout(() => {
+      btn.textContent = original
+      delete btn.dataset.copied
+    }, 2000)
+  }
+
+  function setupPageBtn() {
+    const btn = document.getElementById('copy-page-btn')
+    if (!btn || btn.dataset.bound) return
+    btn.dataset.bound = '1'
+    btn.addEventListener('click', async () => {
+      const content = document.querySelector('.sl-markdown-content')
+      if (!content) return
+      const clone = content.cloneNode(true)
+      clone.querySelectorAll('.copy-section-btn, .copy-page-btn, .header-anchor').forEach(b => b.remove())
+      const md = htmlToMarkdown(clone).trim()
+      await copyText(md)
+      flashBtn(btn, 'Copy page as Markdown')
+    })
+  }
+
+  function addSectionBtns() {
+    const content = document.querySelector('.sl-markdown-content')
+    if (!content) return
+
+    for (const h of content.querySelectorAll('h2, h3')) {
+      if (h.dataset.sectionBtn) continue
+      h.dataset.sectionBtn = '1'
+      const lvl = parseInt(h.tagName[1])
+      const btn = document.createElement('button')
+      btn.className = 'copy-section-btn'
+      btn.type = 'button'
+      btn.setAttribute('aria-label', 'Copy section as Markdown')
+      btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation()
+        e.preventDefault()
+        const wrapper = document.createElement('div')
+        wrapper.appendChild(h.cloneNode(true))
+        for (const el of getSectionEls(h, nextSectionHeading(h))) {
+          wrapper.appendChild(el.cloneNode(true))
+        }
+        const md = htmlToMarkdown(wrapper).trim()
+        await copyText(md)
+        btn.dataset.copied = 'true'
+        setTimeout(() => delete btn.dataset.copied, 2000)
+      })
+
+      h.appendChild(btn)
+    }
+  }
+
+  setupPageBtn()
+  addSectionBtns()
+  document.addEventListener('astro:page-load', () => {
+    setupPageBtn()
+    addSectionBtns()
+  })
+</script>
+
+<style is:global>
+  /* --- Global copy button (top of page) --- */
+  .copy-md-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 1.5rem;
+    padding: 0.25rem 0.75rem;
+    font-family: inherit;
+    font-size: var(--sl-text-xs);
+    line-height: 1.5;
+    color: var(--sl-color-gray-3);
+    background: transparent;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+  .copy-md-btn:hover {
+    color: var(--sl-color-white);
+    border-color: var(--sl-color-gray-2);
+  }
+  .copy-md-btn[data-copied] {
+    color: var(--sl-color-text-accent);
+    border-color: var(--sl-color-text-accent);
+  }
+  .copy-md-btn svg {
+    flex-shrink: 0;
+  }
+
+  /* --- Per-section copy buttons (hover on h2/h3) --- */
+  .copy-section-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 0.4rem;
+    padding: 0.1rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--sl-color-gray-3);
+    background: transparent;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+    cursor: pointer;
+    vertical-align: middle;
+    opacity: 0;
+  }
+  h2:hover .copy-section-btn,
+  h3:hover .copy-section-btn,
+  h2:focus-within .copy-section-btn,
+  h3:focus-within .copy-section-btn {
+    opacity: 1;
+  }
+  .copy-section-btn:hover {
+    color: var(--sl-color-white);
+    border-color: var(--sl-color-gray-2);
+    opacity: 1;
+  }
+  .copy-section-btn[data-copied] {
+    color: var(--sl-color-text-accent);
+    border-color: var(--sl-color-text-accent);
+  }
+</style>

@@ -4,6 +4,7 @@ import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
 import { useAutoPlay } from '../../hooks/useAutoPlay';
 import DemoControls from './DemoControls';
+import CueReadout, { cueItemsFromSchema } from './CueReadout';
 
 const orchestraCue = defineCue("orchestra", {
   calm: 0,
@@ -87,6 +88,7 @@ export default function Orchestra() {
           />
         </svg>
 
+        <CueReadout title="Orchestra cue map" cues={cueItemsFromSchema(orchestraCue.schema, statusColors)} active={activeCue} progress={progress} />
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>

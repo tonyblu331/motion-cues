@@ -1,142 +1,441 @@
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useMotionValue, useSpring, LazyMotion, m, domAnimation } from 'motion/react'
 import { defineCue, observeCue } from 'motion-cues'
 import { useMountEffect } from '../../hooks/useMountEffect'
 import { useAutoPlay } from '../../hooks/useAutoPlay'
 import DemoControls from './DemoControls'
+import CueReadout, { cueItemsFromSchema } from './CueReadout'
 
-const healthCue = defineCue('health', { full: 1, high: 0.67, medium: 0.34, low: 0.15, critical: 0.02 })
+const healthCue = defineCue('health', { critical: 0.02, low: 0.15, medium: 0.34, high: 0.67, full: 1 })
 
 const HEART_PATH = 'M12,21.35 C6.5,16.5 2,12.3 2,8.5 C2,5.4 4.4,3 7.5,3 C9.2,3 10.9,3.8 12,5 C13.1,3.8 14.8,3 16.5,3 C19.6,3 22,5.4 22,8.5 C22,12.3 17.5,16.5 12,21.35 Z'
+const HEART_THRESHOLDS = [0.67, 0.34, 0.08]
+const SEGMENTS = 14
+
+type HealthStatus = 'full' | 'high' | 'medium' | 'low' | 'critical'
+
+const statusMeta: Record<HealthStatus, { label: string; accent: string; fill: string; text: string }> = {
+  full: { label: 'FULL SYNC', accent: '#f4f4f4', fill: '#f4f4f4', text: '#050505' },
+  high: { label: 'STABLE', accent: '#00d4ff', fill: '#dff8ff', text: '#001015' },
+  medium: { label: 'ARMOR CRACK', accent: '#ffb020', fill: '#ffb020', text: '#160d00' },
+  low: { label: 'DANGER', accent: '#ff5d2f', fill: '#ff5d2f', text: '#190500' },
+  critical: { label: 'CRITICAL', accent: '#ff2d55', fill: '#ff2d55', text: '#190008' },
+}
+const cueColors: Record<HealthStatus, string> = {
+  critical: '#ff2d55',
+  low: '#ff5d2f',
+  medium: '#ffb020',
+  high: '#00d4ff',
+  full: '#f4f4f4',
+}
+
+function clampHealth(value: number) {
+  return Math.max(0, Math.min(1, value))
+}
+
+function getHealthStatus(value: number): HealthStatus {
+  if (value >= 0.96) return 'full'
+  if (value >= 0.67) return 'high'
+  if (value >= 0.34) return 'medium'
+  if (value >= 0.15) return 'low'
+  return 'critical'
+}
 
 export default function HealthBar() {
   const progress = useMotionValue(1)
-  const spring = useSpring(progress, { stiffness: 120, damping: 26 })
-  const [activeCue, setActiveCue] = useState('full')
+  const spring = useSpring(progress, { stiffness: 150, damping: 24 })
   const [progVal, setProgVal] = useState(1)
-  const [dead, setDead] = useState<Set<number>>(new Set())
+  const [lastCue, setLastCue] = useState('enter:full')
+  const [impact, setImpact] = useState(false)
+  const previousChunkRef = useRef(SEGMENTS)
+  const gradientPrefix = useId().replace(/:/g, '')
 
-  const { isPlaying, toggle, containerRef } = useAutoPlay(progress)
-  const prevActiveRef = useRef<Set<number>>(new Set([0, 1, 2]))
+  const { isPlaying, toggle, containerRef } = useAutoPlay(progress, { duration: 5600, from: 1, to: 0.02 })
 
-  useMountEffect(() => observeCue(spring, healthCue, { onEnter: (key) => setActiveCue(key) }))
-  useMountEffect(() => spring.on('change', (v: number) => setProgVal(v)))
+  useMountEffect(() => observeCue(spring, healthCue, {
+    onEnter: (key) => setLastCue(`enter:${key}`),
+    onExit: (key) => setLastCue(`exit:${key}`),
+  }))
 
-  const isCritical = activeCue === 'critical' || activeCue === 'low'
-  const shieldColor = activeCue === 'full' || activeCue === 'high' ? '#00d4ff'
-    : activeCue === 'medium' ? '#0891b2' : '#1a3a4a'
+  useMountEffect(() => spring.on('change', (v: number) => setProgVal(clampHealth(v))))
 
-  const heartActive = [0.67, 0.34, 0.01].map(t => progVal >= t)
+  const healthPct = Math.round(progVal * 100)
+  const status = getHealthStatus(progVal)
+  const meta = statusMeta[status]
+  const activeHearts = HEART_THRESHOLDS.map((threshold) => progVal >= threshold)
+  const chunkCount = Math.ceil(progVal * SEGMENTS)
 
   useEffect(() => {
-    for (let i = 0; i < 3; i++) {
-      if (prevActiveRef.current.has(i) && !heartActive[i]) {
-        setDead(prev => new Set(prev).add(i))
-      }
-    }
-    prevActiveRef.current = new Set(heartActive.flatMap((a, i) => a ? [i] : []))
-  }, [progVal])
+    if (chunkCount < previousChunkRef.current) setImpact(true)
+    previousChunkRef.current = chunkCount
+  }, [chunkCount])
 
-  const hColor = (idx: number) => {
-    if (dead.has(idx)) return '#1a1a1a'
-    if (activeCue === 'critical' || activeCue === 'low') return '#dc2626'
-    if (activeCue === 'medium' && idx < 2) return '#f59e0b'
-    return '#e0e0e0'
-  }
-  const barColor = isCritical ? '#dc2626' : activeCue === 'medium' ? '#f59e0b' : '#e0e0e0'
-  const pct = Math.round(progVal * 100)
+  useEffect(() => {
+    if (!impact) return
+    const timeout = window.setTimeout(() => setImpact(false), 180)
+    return () => window.clearTimeout(timeout)
+  }, [impact])
+
+  const segments = useMemo(() => Array.from({ length: SEGMENTS }, (_, index) => index < chunkCount), [chunkCount])
+  const hudVars = {
+    '--health-accent': meta.accent,
+    '--health-fill': meta.fill,
+    '--health-chip-text': meta.text,
+  } as CSSProperties
 
   return (
     <LazyMotion features={domAnimation}>
-      <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-        <div style={{
-          padding: '2px', borderRadius: '3px',
-          background: `linear-gradient(135deg, ${shieldColor} 0%, ${shieldColor}44 50%, ${shieldColor}11 100%)`,
-          transition: 'background 0.4s',
-          boxShadow: activeCue !== 'critical' ? `0 0 8px ${shieldColor}33` : 'none',
-          width: '100%',
-        }}>
-          <div style={{
-            transform: 'skewX(-8deg)', background: '#0a0a0a', borderRadius: '2px',
-            height: '140px', position: 'relative',
-          }}>
-            <div style={{ transform: 'skewX(8deg)', height: '100%', position: 'relative', overflow: 'hidden', borderRadius: '1px' }}>
-              {isCritical && (
-                <div style={{
-                  position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2,
-                  background: 'radial-gradient(ellipse at center, transparent 40%, rgba(220,38,38,0.25) 100%)',
-                  transition: 'opacity 0.3s',
-                }} />
-              )}
+      <style>{`
+        .mc-health-demo {
+          width: min(100%, 430px);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 16px;
+          box-sizing: border-box;
+        }
 
-              <div style={{
-                position: 'absolute', top: '10px', left: '12px', zIndex: 1,
-                display: 'flex', gap: '4px', alignItems: 'center',
-              }}>
-                {[0, 1, 2].map((i) => {
-                  const active = heartActive[i]
-                  const d = dead.has(i)
-                  const col = hColor(i)
-                  return (
-                    <svg key={i} width="22" height="22" viewBox="0 0 24 24"
-                      style={{
-                        transform: d ? 'scale(0)' : active ? 'scale(1)' : 'scale(0.3)',
-                        opacity: d ? 0 : active ? 1 : 0.15,
-                        transition: d ? 'transform 0.35s ease-out, opacity 0.35s ease-out, filter 0.3s' : 'transform 0.7s ease-in-out, opacity 0.3s',
-                        filter: active && !d ? (isCritical ? 'drop-shadow(0 0 4px rgba(220,38,38,0.7))' : 'none') : 'none',
-                      }}
-                    >
-                      <linearGradient id={`hg${i}`}>
-                        <stop offset="0%" stopColor={col} />
-                        <stop offset="100%" stopColor={col} stopOpacity="0.5" />
-                      </linearGradient>
-                      <defs><linearGradient id={`hg${i}`}><stop offset="0%" stopColor={col} /><stop offset="100%" stopColor={col} stopOpacity="0.5" /></linearGradient></defs>
-                      <path d={HEART_PATH} fill={d ? '#1a1a1a' : `url(#hg${i})`} stroke={d ? '#2a2a2a' : col} strokeWidth="0.4" opacity={d ? 0.2 : 1} />
-                      {active && !d && <path d={HEART_PATH} fill="rgba(255,255,255,0.15)" transform="scale(0.65) translate(6, 3)" />}
-                    </svg>
-                  )
-                })}
-              </div>
+        .mc-health-hud {
+          position: relative;
+          width: 100%;
+          box-sizing: border-box;
+          isolation: isolate;
+          overflow: hidden;
+          border: 1px solid var(--nd-border-visible);
+          border-radius: 20px;
+          background:
+            linear-gradient(180deg, rgba(255,255,255,.08), transparent 32%),
+            radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--health-accent), transparent 78%), transparent 34%),
+            #070707;
+          box-shadow:
+            0 0 0 1px rgba(255,255,255,.03) inset,
+            0 22px 60px rgba(0,0,0,.38),
+            0 0 32px color-mix(in srgb, var(--health-accent), transparent 88%);
+        }
 
-              <div style={{
-                position: 'absolute', top: '12px', right: '14px', zIndex: 1,
-                fontFamily: "'Geist Mono', monospace", fontSize: '9px', letterSpacing: '0.05em',
-                color: shieldColor, transition: 'color 0.3s',
-              }}>
-                ◆ SHIELD {pct}
-              </div>
+        .mc-health-hud::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          z-index: -1;
+          background:
+            radial-gradient(circle at 1px 1px, rgba(255,255,255,.09) 1px, transparent 0) 0 0 / 16px 16px,
+            linear-gradient(90deg, transparent 0 48%, rgba(255,255,255,.035) 49% 51%, transparent 52% 100%);
+          opacity: .55;
+        }
 
-              <div style={{
-                position: 'absolute', bottom: '12px', left: '12px', right: '12px', zIndex: 1,
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px', fontFamily: "'Geist Mono', monospace", fontSize: '9px' }}>
-                  <span style={{ color: barColor, transition: 'color 0.3s' }}>HP</span>
-                  <span style={{ color: barColor, transition: 'color 0.3s' }}>{pct}</span>
-                </div>
-                <div style={{ height: '14px', background: '#111', borderRadius: '2px', position: 'relative' }}>
-                  <m.div
-                    style={{
-                      height: '100%', borderRadius: '2px',
-                      background: `linear-gradient(90deg, ${barColor} 0%, ${barColor}cc 60%, ${barColor}88 100%)`,
-                      boxShadow: isCritical ? `inset 0 0 6px ${barColor}44` : `inset 0 0 3px ${barColor}22`,
-                    }}
-                    animate={{ width: `${pct}%` }}
-                    transition={{ duration: 0.12, ease: 'easeOut' }}
-                  >
-                    <div style={{ height: '5px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px 2px 0 0', margin: '0 1px' }} />
-                  </m.div>
-                  <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', display: 'flex' }}>
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
-                      <div key={i} style={{ flex: 1, borderRight: '1px solid rgba(0,0,0,0.25)' }} />
-                    ))}
-                  </div>
-                </div>
-              </div>
+        .mc-health-hud::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          background: linear-gradient(180deg, transparent 0 49%, rgba(255,255,255,.045) 50%, transparent 51% 100%) 0 0 / 100% 9px;
+          mix-blend-mode: screen;
+          opacity: .26;
+        }
 
+        .mc-health-topbar {
+          position: relative;
+          z-index: 1;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 14px 16px 10px;
+          border-bottom: 1px solid rgba(255,255,255,.07);
+        }
+
+        .mc-health-label,
+        .mc-health-cue,
+        .mc-health-readout,
+        .mc-health-side-label,
+        .mc-health-status-chip {
+          font-family: 'Space Mono', 'Geist Mono', monospace;
+          text-transform: uppercase;
+        }
+
+        .mc-health-label {
+          display: block;
+          color: var(--nd-text-disabled);
+          font-size: 9px;
+          letter-spacing: .14em;
+          line-height: 1;
+        }
+
+        .mc-health-cue {
+          display: block;
+          margin-top: 5px;
+          color: var(--health-accent);
+          font-size: 11px;
+          letter-spacing: .08em;
+        }
+
+        .mc-health-status-chip {
+          flex: 0 0 auto;
+          border-radius: 999px;
+          border: 1px solid color-mix(in srgb, var(--health-accent), transparent 45%);
+          background: var(--health-fill);
+          color: var(--health-chip-text);
+          padding: 7px 10px;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: .09em;
+          box-shadow: 0 0 18px color-mix(in srgb, var(--health-accent), transparent 72%);
+        }
+
+        .mc-health-screen {
+          position: relative;
+          z-index: 1;
+          min-height: 218px;
+          padding: 16px;
+          box-sizing: border-box;
+        }
+
+        .mc-health-hearts {
+          position: absolute;
+          top: 16px;
+          left: 16px;
+          display: flex;
+          gap: 7px;
+          z-index: 2;
+        }
+
+        .mc-health-heart {
+          display: block;
+          overflow: visible;
+        }
+
+        .mc-health-readout {
+          position: absolute;
+          top: 18px;
+          right: 16px;
+          z-index: 2;
+          color: var(--health-accent);
+          font-size: 30px;
+          font-weight: 700;
+          line-height: .9;
+          letter-spacing: -.08em;
+          text-shadow: 0 0 18px color-mix(in srgb, var(--health-accent), transparent 66%);
+        }
+
+        .mc-health-readout small {
+          margin-left: 3px;
+          color: var(--nd-text-disabled);
+          font-size: 10px;
+          letter-spacing: .08em;
+        }
+
+        .mc-health-reticle {
+          position: absolute;
+          inset: 56px 34px 74px;
+          display: grid;
+          place-items: center;
+          border: 1px solid color-mix(in srgb, var(--health-accent), transparent 76%);
+          border-radius: 999px;
+          background: radial-gradient(circle, color-mix(in srgb, var(--health-accent), transparent 84%) 0 18%, transparent 19% 100%);
+        }
+
+        .mc-health-reticle::before,
+        .mc-health-reticle::after {
+          content: '';
+          position: absolute;
+          inset: 16px;
+          border-radius: inherit;
+          border: 1px dashed color-mix(in srgb, var(--health-accent), transparent 68%);
+        }
+
+        .mc-health-reticle::after {
+          inset: 36px;
+          border-style: solid;
+          opacity: .42;
+        }
+
+        .mc-health-core {
+          width: clamp(44px, 18vw, 72px);
+          height: clamp(44px, 18vw, 72px);
+          border-radius: 50%;
+          background:
+            radial-gradient(circle at 35% 28%, rgba(255,255,255,.82), transparent 0 14%, transparent 15%),
+            radial-gradient(circle, var(--health-fill), color-mix(in srgb, var(--health-fill), #000 72%));
+          box-shadow: 0 0 32px color-mix(in srgb, var(--health-accent), transparent 48%);
+        }
+
+        .mc-health-bottom {
+          position: absolute;
+          left: 16px;
+          right: 16px;
+          bottom: 16px;
+          z-index: 2;
+        }
+
+        .mc-health-bar-meta {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 7px;
+          color: var(--nd-text-secondary);
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: .1em;
+          text-transform: uppercase;
+        }
+
+        .mc-health-bar {
+          position: relative;
+          overflow: hidden;
+          height: 20px;
+          border: 1px solid rgba(255,255,255,.09);
+          border-radius: 999px;
+          background: rgba(255,255,255,.055);
+        }
+
+        .mc-health-fill {
+          position: absolute;
+          inset: 0 auto 0 0;
+          width: 100%;
+          transform-origin: left center;
+          border-radius: inherit;
+          background: linear-gradient(90deg, var(--health-fill), color-mix(in srgb, var(--health-fill), #ffffff 22%));
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 0 20px color-mix(in srgb, var(--health-accent), transparent 58%);
+        }
+
+        .mc-health-segments {
+          position: absolute;
+          inset: 3px;
+          display: grid;
+          grid-template-columns: repeat(14, 1fr);
+          gap: 3px;
+          pointer-events: none;
+        }
+
+        .mc-health-segment {
+          border-radius: 999px;
+          background: rgba(0,0,0,.3);
+          box-shadow: inset 1px 0 0 rgba(255,255,255,.06);
+        }
+
+        .mc-health-segment.is-empty {
+          background: rgba(0,0,0,.5);
+        }
+
+        .mc-health-impact {
+          position: absolute;
+          inset: 0;
+          z-index: 3;
+          pointer-events: none;
+          opacity: 0;
+          background: radial-gradient(ellipse at center, transparent 42%, color-mix(in srgb, var(--health-accent), transparent 72%) 100%);
+        }
+
+        .mc-health-impact.is-active {
+          animation: mcHealthImpact 180ms ease-out;
+        }
+
+        @keyframes mcHealthImpact {
+          0% { opacity: .8; }
+          100% { opacity: 0; }
+        }
+
+        @media (max-width: 390px) {
+          .mc-health-screen {
+            min-height: 236px;
+          }
+
+          .mc-health-reticle {
+            inset-inline: 24px;
+          }
+        }
+      `}</style>
+
+      <div ref={containerRef} className="mc-health-demo">
+        <m.div
+          className="mc-health-hud"
+          style={hudVars}
+          animate={impact ? { x: [-2, 2, -1, 1, 0] } : { x: 0 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+        >
+          <div className="mc-health-topbar">
+            <div>
+              <span className="mc-health-label">motion-cues / health</span>
+              <span className="mc-health-cue">{lastCue}</span>
             </div>
+            <span className="mc-health-status-chip">{meta.label}</span>
           </div>
-        </div>
 
+          <div className="mc-health-screen">
+            <div className="mc-health-hearts" aria-label={`${activeHearts.filter(Boolean).length} hearts active`}>
+              {activeHearts.map((active, index) => {
+                const gradientId = `${gradientPrefix}-heart-${index}`
+                return (
+                  <m.svg
+                    key={index}
+                    className="mc-health-heart"
+                    width="26"
+                    height="26"
+                    viewBox="0 0 24 24"
+                    animate={{ scale: active ? [1, 1.08, 1] : 0.78, opacity: active ? 1 : 0.24 }}
+                    transition={active ? { duration: status === 'critical' ? 0.36 : 0.9, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+                    style={{ filter: active ? `drop-shadow(0 0 7px ${meta.accent}88)` : 'none' }}
+                  >
+                    <defs>
+                      <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="1">
+                        <stop offset="0%" stopColor="#ffffff" />
+                        <stop offset="100%" stopColor={meta.fill} />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d={HEART_PATH}
+                      fill={active ? `url(#${gradientId})` : 'transparent'}
+                      stroke={active ? meta.fill : 'rgba(255,255,255,.26)'}
+                      strokeWidth="1"
+                    />
+                  </m.svg>
+                )
+              })}
+            </div>
+
+            <div className="mc-health-readout">
+              {healthPct}<small>%</small>
+            </div>
+
+            <m.div
+              className="mc-health-reticle"
+              animate={{ opacity: status === 'critical' ? [0.72, 1, 0.72] : 1 }}
+              transition={status === 'critical' ? { duration: 0.42, repeat: Infinity } : { duration: 0.2 }}
+              aria-hidden="true"
+            >
+              <m.div
+                className="mc-health-core"
+                animate={{ scale: status === 'critical' ? [1, 1.13, 1] : [1, 1.04, 1] }}
+                transition={{ duration: status === 'critical' ? 0.4 : 1.4, repeat: Infinity, ease: 'easeInOut' }}
+              />
+            </m.div>
+
+            <div className="mc-health-bottom">
+              <div className="mc-health-bar-meta">
+                <span>HP rail</span>
+                <span>{SEGMENTS - chunkCount} dmg</span>
+              </div>
+              <div className="mc-health-bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={healthPct} aria-label="Health level">
+                <m.div
+                  className="mc-health-fill"
+                  animate={{ scaleX: progVal }}
+                  transition={{ duration: 0.12, ease: 'easeOut' }}
+                />
+                <div className="mc-health-segments" aria-hidden="true">
+                  {segments.map((active, index) => (
+                    <span key={index} className={`mc-health-segment${active ? '' : ' is-empty'}`} />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className={`mc-health-impact${impact ? ' is-active' : ''}`} />
+          </div>
+        </m.div>
+
+        <CueReadout title="Health cue bands" cues={cueItemsFromSchema(healthCue.schema, cueColors)} active={status} progress={progress} eventLabel={lastCue} />
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>

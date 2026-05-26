@@ -4,6 +4,7 @@ import { defineCue, observeCue } from 'motion-cues';
 import { useMountEffect } from '../../hooks/useMountEffect';
 import { useAutoPlay } from '../../hooks/useAutoPlay';
 import DemoControls from './DemoControls';
+import CueReadout, { cueItemsFromSchema } from './CueReadout';
 
 const stackCue = defineCue("stack", {
   spread: 0,
@@ -12,6 +13,7 @@ const stackCue = defineCue("stack", {
 });
 
 const cardColors = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b'];
+const cueColors: Record<string, string> = { spread: '#64748b', fanned: '#00d4ff', stacked: '#00cc6a' };
 
 const cardConfigs = [
   { y: [0, 0, 0], rotateX: [0, -5, 0], rotateZ: [0, -4.5, 0], scale: [1, 0.95, 1] },
@@ -85,6 +87,7 @@ export default function CardStack() {
           ))}
         </div>
 
+        <CueReadout title="Stack cue map" cues={cueItemsFromSchema(stackCue.schema, cueColors)} active={activeCue} progress={progress} />
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
       </div>
     </LazyMotion>

@@ -1,8 +1,11 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { animate, type AnimationPlaybackControls, type MotionValue } from 'motion/react'
 
-export function useAutoPlay(progress: MotionValue<number>, opts?: { duration?: number }) {
+export function useAutoPlay(progress: MotionValue<number>, opts?: { duration?: number; from?: number; to?: number }) {
   const duration = opts?.duration ?? 4000
+  const durationSeconds = duration / 1000
+  const fromValue = opts?.from
+  const toValue = opts?.to ?? 1
   const containerRef = useRef<HTMLDivElement>(null)
   const animRef = useRef<AnimationPlaybackControls | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -16,16 +19,17 @@ export function useAutoPlay(progress: MotionValue<number>, opts?: { duration?: n
 
   const start = useCallback(() => {
     stop()
-    const from = progress.get()
-    const controls = animate(progress, [from, 1], {
-      duration: duration / 2,
+    const from = fromValue ?? progress.get()
+    if (fromValue !== undefined) progress.set(fromValue)
+    const controls = animate(progress, [from, toValue], {
+      duration: durationSeconds / 2,
       repeat: Infinity,
       repeatType: 'mirror',
       ease: 'easeInOut',
     })
     animRef.current = controls
     setIsPlaying(true)
-  }, [progress, duration, stop])
+  }, [progress, durationSeconds, fromValue, toValue, stop])
 
   const toggle = useCallback(() => {
     if (isPlaying) {

@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense, type FC } from 'react'
+import { useState, lazy, Suspense } from 'react'
 
 import healthBarCode from './HealthBar.tsx?raw'
 import blastShapesCode from './BlastShapes.tsx?raw'
@@ -10,18 +10,10 @@ import navMorphCode from './NavMorph.tsx?raw'
 import shapeMorphCode from './ShapeMorph.tsx?raw'
 import terminalCode from './Terminal.tsx?raw'
 
-interface DemoDef {
-  id: string
-  title: string
-  desc: string
-  component: FC
-  code: string
-}
-
-const demos: DemoDef[] = [
-  { id: 'health-bar', title: 'FPS Health Bar', desc: 'Game HUD with cue-driven hearts and health bar', component: lazy(() => import('./HealthBar')), code: healthBarCode },
+const demos = [
+  { id: 'health-bar', title: 'FPS Health Bar', desc: 'Game HUD with cue-driven hearts, shield state, and damage pulse', component: lazy(() => import('./HealthBar')), code: healthBarCode },
   { id: 'blast-shapes', title: 'Blast Shapes', desc: 'Interactive shape field with shockwave rings and drag physics', component: lazy(() => import('./BlastShapes')), code: blastShapesCode },
-  { id: 'audio-sync', title: 'Audio Sync', desc: 'Cue-driven visual voices synced to live audio FFT', component: lazy(() => import('./AudioSync')), code: audioSyncCode },
+  { id: 'audio-sync', title: 'Audio Sync', desc: 'Synthetic song engine: arrangement, bass, drums, lead, and CueBus fan-out', component: lazy(() => import('./AudioSync')), code: audioSyncCode },
   { id: 'orchestra', title: 'Orchestra', desc: 'Multi-layer cue orchestration with particles and waveforms', component: lazy(() => import('./Orchestra')), code: orchestraCode },
   { id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation', component: lazy(() => import('./CardStack')), code: cardStackCode },
   { id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines', component: lazy(() => import('./Dashboard')), code: dashboardCode },
@@ -31,36 +23,34 @@ const demos: DemoDef[] = [
 ]
 
 function Fallback() {
-  return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#555', height: 160 }}>...</div>
+  return <div className="mc-demo-fallback">loading cue…</div>
 }
 
 function CodeBlock({ code }: { code: string }) {
   const lines = code.split('\n')
   return (
-    <pre style={{
-      margin: 0, fontSize: '0.65rem', lineHeight: 1.5, overflow: 'auto', maxHeight: '400px',
-      color: '#b3b3b3', fontFamily: "'Geist Mono', 'Fira Code', monospace", whiteSpace: 'pre',
-    }}>
-      {lines.slice(0, 120).map((line, i) => {
+    <pre className="mc-demo-code" aria-label="Demo source code preview">
+      {lines.slice(0, 160).map((line, i) => {
         const trimmed = line.trimStart()
         const indent = line.length - trimmed.length
         const isKeyword = /^(import|export|const|let|function|return|if|else|switch|case|default|class|interface|type)\b/.test(trimmed)
         const isString = /^['"`]/.test(trimmed)
         const isComment = /^\/\//.test(trimmed)
         const isJSX = /^<|^\}|^\w+\s*[:=]\s*\(/.test(trimmed) || /\{$/.test(trimmed)
-        let color = '#b3b3b3'
-        if (isComment) color = '#555'
-        else if (isKeyword) color = '#6366f1'
-        else if (isString) color = '#10b981'
-        else if (isJSX) color = '#e6e6e6'
-        else if (/\d/.test(trimmed[0]!)) color = '#f59e0b'
+        let color = 'var(--nd-text-secondary)'
+        if (isComment) color = 'var(--nd-text-disabled)'
+        else if (isKeyword) color = 'var(--nd-accent)'
+        else if (isString) color = '#8bd5ff'
+        else if (isJSX) color = 'var(--nd-text-primary)'
+        else if (/\d/.test(trimmed[0] ?? '')) color = 'var(--nd-warning)'
+
         return (
           <div key={i} style={{ color }}>
-            {'\u00A0'.repeat(indent)}{trimmed}
+            {'\u00A0'.repeat(indent)}{trimmed || '\u00A0'}
           </div>
         )
       })}
-      {lines.length > 120 && <div style={{ color: '#555' }}>... {lines.length - 120} more lines</div>}
+      {lines.length > 160 && <div style={{ color: 'var(--nd-text-disabled)' }}>… {lines.length - 160} more lines</div>}
     </pre>
   )
 }
@@ -78,68 +68,241 @@ export default function DemosGrid() {
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '1.5rem', maxWidth: '1280px', margin: '0 auto' }}>
-      {demos.map(({ id, title, desc, component: C, code }) => (
-        <div key={id} style={{ perspective: '1000px' }}>
-          <div style={{
-            position: 'relative', transformStyle: 'preserve-3d',
-            transition: 'transform 0.45s ease',
-            transform: flipped.has(id) ? 'rotateY(180deg)' : 'rotateY(0deg)',
-            minHeight: 400, display: 'flex',
-          }}>
-            {/* Front */}
-            <div style={{
-              backfaceVisibility: 'hidden',
-              padding: '1.25rem', borderRadius: '12px', background: '#111', border: '1px solid #1a1a1a',
-              position: 'relative', width: '100%', display: 'flex', flexDirection: 'column',
-            }}>
-              <h3 style={{ color: '#fff', margin: '0 0 0.25rem', fontFamily: "'Geist', 'Inter', -apple-system, sans-serif", fontSize: '1rem' }}>{title}</h3>
-              <p style={{ color: '#b3b3b3', margin: '0 0 0.75rem', fontSize: '0.78rem', lineHeight: 1.45 }}>{desc}</p>
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Suspense fallback={<Fallback />}>
-                  <C />
-                </Suspense>
-              </div>
-              <button type="button" onClick={() => toggleFlip(id)}
-                style={{
-                  position: 'absolute', top: '0.75rem', right: '0.75rem',
-                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-                  borderRadius: '6px', color: '#666', cursor: 'pointer',
-                  fontSize: '0.7rem', padding: '0.25rem 0.5rem',
-                  fontFamily: "'Geist Mono', monospace",
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = '#888'; e.currentTarget.style.background = 'rgba(255,255,255,0.08)' }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = '#666'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)' }}
-              >
-                {'</>'} code
-              </button>
-            </div>
+    <>
+      <style>{`
+        .mc-demos-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+          gap: 24px;
+          max-width: 1180px;
+          margin: 0 auto;
+        }
 
-            {/* Back */}
-            <div style={{
-              backfaceVisibility: 'hidden',
-              transform: 'rotateY(180deg)',
-              padding: '1.25rem', borderRadius: '12px', background: '#111', border: '1px solid #1a1a1a',
-              width: '100%', overflow: 'hidden',
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <span style={{ color: '#555', fontSize: '0.7rem', fontFamily: "'Geist Mono', monospace" }}>{id}.tsx</span>
-                <button type="button" onClick={() => toggleFlip(id)}
-                  style={{
-                    background: 'transparent', border: '1px solid rgba(255,255,255,0.08)',
-                    borderRadius: '6px', color: '#666', cursor: 'pointer',
-                    fontSize: '0.7rem', padding: '0.2rem 0.5rem',
-                    fontFamily: "'Geist Mono', monospace",
-                  }}
-                >
-                  demo
-                </button>
+        .mc-demo-shell {
+          perspective: 1400px;
+          min-height: 680px;
+        }
+
+        .mc-demo-card {
+          position: relative;
+          min-height: 680px;
+          transform-style: preserve-3d;
+          transition: transform 520ms cubic-bezier(.2,.8,.2,1);
+        }
+
+        .mc-demo-card.is-flipped {
+          transform: rotateY(180deg);
+        }
+
+        .mc-demo-face {
+          position: absolute;
+          inset: 0;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          backface-visibility: hidden;
+          border: 1px solid var(--nd-border);
+          border-radius: 18px;
+          background:
+            radial-gradient(circle at 1px 1px, rgba(255,255,255,.055) 1px, transparent 0) 0 0 / 18px 18px,
+            linear-gradient(180deg, var(--nd-surface-raised), var(--nd-surface));
+          box-shadow: 0 24px 80px rgba(0,0,0,.35);
+        }
+
+        .mc-demo-face::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          border-radius: inherit;
+          background: linear-gradient(135deg, rgba(255,255,255,.08), transparent 34%, rgba(0,204,106,.07));
+          opacity: .75;
+        }
+
+        .mc-demo-face--back {
+          transform: rotateY(180deg);
+        }
+
+        .mc-demo-head,
+        .mc-demo-source-head {
+          position: relative;
+          z-index: 1;
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 1rem;
+          padding: 20px 20px 0;
+        }
+
+        .mc-demo-head-actions {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: flex-end;
+          gap: 8px;
+        }
+
+        .mc-demo-eyebrow {
+          margin: 0 0 8px;
+          color: var(--nd-text-disabled);
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: .14em;
+          text-transform: uppercase;
+        }
+
+        .mc-demo-title {
+          margin: 0;
+          color: var(--nd-text-display);
+          font-family: 'Space Grotesk', sans-serif;
+          font-size: 22px;
+          font-weight: 400;
+          letter-spacing: -.025em;
+        }
+
+        .mc-demo-desc {
+          position: relative;
+          z-index: 1;
+          margin: 10px 20px 0;
+          color: var(--nd-text-secondary);
+          font-size: 13px;
+          line-height: 1.55;
+        }
+
+        .mc-demo-stage {
+          position: relative;
+          z-index: 1;
+          flex: 1;
+          min-height: 504px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          overflow: hidden;
+        }
+
+        .mc-demo-link,
+        .mc-demo-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 34px;
+          padding: 0 13px;
+          border-radius: 999px;
+          border: 1px solid var(--nd-border-visible);
+          background: rgba(255,255,255,.025);
+          color: var(--nd-text-secondary);
+          cursor: pointer;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: .1em;
+          text-transform: uppercase;
+          text-decoration: none;
+          transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+        }
+
+        .mc-demo-link:hover,
+        .mc-demo-button:hover {
+          border-color: var(--nd-text-primary);
+          color: var(--nd-text-display);
+          background: rgba(255,255,255,.06);
+        }
+
+        .mc-demo-source-wrap {
+          position: relative;
+          z-index: 1;
+          flex: 1;
+          min-height: 0;
+          margin: 16px 20px 20px;
+          padding: 14px;
+          border: 1px solid var(--nd-border);
+          border-radius: 14px;
+          background: rgba(0,0,0,.42);
+          overflow: auto;
+        }
+
+        .mc-demo-code {
+          margin: 0;
+          min-width: 520px;
+          color: var(--nd-text-secondary);
+          font-family: 'Space Mono', 'Geist Mono', monospace;
+          font-size: 10.5px;
+          line-height: 1.6;
+          white-space: pre;
+        }
+
+        .mc-demo-fallback {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 180px;
+          color: var(--nd-text-disabled);
+          font-family: 'Space Mono', monospace;
+          font-size: 11px;
+          letter-spacing: .12em;
+          text-transform: uppercase;
+        }
+
+        @media (max-width: 420px) {
+          .mc-demo-shell,
+          .mc-demo-card {
+            min-height: 720px;
+          }
+
+          .mc-demo-head,
+          .mc-demo-head-actions {
+            flex-direction: column;
+            align-items: stretch;
+          }
+        }
+      `}</style>
+
+      <div className="mc-demos-grid">
+        {demos.map(({ id, title, desc, component: C, code }, index) => {
+          const isFlipped = flipped.has(id)
+          return (
+            <article key={id} className="mc-demo-shell">
+              <div className={`mc-demo-card${isFlipped ? ' is-flipped' : ''}`}>
+                <div className="mc-demo-face" aria-hidden={isFlipped}>
+                  <div className="mc-demo-head">
+                    <div>
+                      <p className="mc-demo-eyebrow">Demo {String(index + 1).padStart(2, '0')}</p>
+                      <h3 className="mc-demo-title">{title}</h3>
+                    </div>
+                    <div className="mc-demo-head-actions">
+                      <a className="mc-demo-link" href={`/motion-cues/demos/${id}`}>Open</a>
+                      <button type="button" className="mc-demo-button" onClick={() => toggleFlip(id)}>
+                        {'</>'} code
+                      </button>
+                    </div>
+                  </div>
+                  <p className="mc-demo-desc">{desc}</p>
+                  <div className="mc-demo-stage">
+                    <Suspense fallback={<Fallback />}>
+                      <C />
+                    </Suspense>
+                  </div>
+                </div>
+
+                <div className="mc-demo-face mc-demo-face--back" aria-hidden={!isFlipped}>
+                  <div className="mc-demo-source-head">
+                    <div>
+                      <p className="mc-demo-eyebrow">Source</p>
+                      <h3 className="mc-demo-title">{id}.tsx</h3>
+                    </div>
+                    <button type="button" className="mc-demo-button" onClick={() => toggleFlip(id)}>
+                      demo
+                    </button>
+                  </div>
+                  <div className="mc-demo-source-wrap">
+                    <CodeBlock code={code} />
+                  </div>
+                </div>
               </div>
-              <CodeBlock code={code} />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
+            </article>
+          )
+        })}
+      </div>
+    </>
   )
 }
