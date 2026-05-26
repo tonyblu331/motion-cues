@@ -102,7 +102,8 @@ export default function HealthBar() {
           isolation: isolate;
           overflow: hidden;
           border: 1px solid var(--nd-border-visible);
-          border-radius: 20px;
+          border-radius: 0;
+          clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%);
           background:
             linear-gradient(180deg, rgba(255,255,255,.08), transparent 32%),
             radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--health-accent), transparent 78%), transparent 34%),
@@ -123,6 +124,7 @@ export default function HealthBar() {
             radial-gradient(circle at 1px 1px, rgba(255,255,255,.09) 1px, transparent 0) 0 0 / 16px 16px,
             linear-gradient(90deg, transparent 0 48%, rgba(255,255,255,.035) 49% 51%, transparent 52% 100%);
           opacity: .55;
+          animation: mcHealthGridDrift 1.8s linear infinite;
         }
 
         .mc-health-hud::after {
@@ -142,7 +144,7 @@ export default function HealthBar() {
           align-items: center;
           justify-content: space-between;
           gap: 12px;
-          padding: 14px 16px 10px;
+          padding: 14px 30px 10px 36px;
           border-bottom: 1px solid rgba(255,255,255,.07);
         }
 
@@ -173,11 +175,11 @@ export default function HealthBar() {
 
         .mc-health-status-chip {
           flex: 0 0 auto;
-          border-radius: 999px;
+          clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
           border: 1px solid color-mix(in srgb, var(--health-accent), transparent 45%);
           background: var(--health-fill);
           color: var(--health-chip-text);
-          padding: 7px 10px;
+          padding: 7px 14px;
           font-size: 10px;
           font-weight: 700;
           letter-spacing: .09em;
@@ -188,14 +190,14 @@ export default function HealthBar() {
           position: relative;
           z-index: 1;
           min-height: 218px;
-          padding: 16px;
+          padding: 16px 30px 16px 34px;
           box-sizing: border-box;
         }
 
         .mc-health-hearts {
           position: absolute;
           top: 16px;
-          left: 16px;
+          left: 34px;
           display: flex;
           gap: 7px;
           z-index: 2;
@@ -209,7 +211,7 @@ export default function HealthBar() {
         .mc-health-readout {
           position: absolute;
           top: 18px;
-          right: 16px;
+          right: 30px;
           z-index: 2;
           color: var(--health-accent);
           font-size: 30px;
@@ -228,12 +230,13 @@ export default function HealthBar() {
 
         .mc-health-reticle {
           position: absolute;
-          inset: 56px 34px 74px;
+          inset: 56px 46px 74px;
           display: grid;
           place-items: center;
           border: 1px solid color-mix(in srgb, var(--health-accent), transparent 76%);
           border-radius: 999px;
           background: radial-gradient(circle, color-mix(in srgb, var(--health-accent), transparent 84%) 0 18%, transparent 19% 100%);
+          animation: mcHealthReticleSweep 2.3s ease-in-out infinite;
         }
 
         .mc-health-reticle::before,
@@ -263,8 +266,8 @@ export default function HealthBar() {
 
         .mc-health-bottom {
           position: absolute;
-          left: 16px;
-          right: 16px;
+          left: 34px;
+          right: 30px;
           bottom: 16px;
           z-index: 2;
         }
@@ -284,9 +287,10 @@ export default function HealthBar() {
         .mc-health-bar {
           position: relative;
           overflow: hidden;
-          height: 20px;
+          height: 24px;
           border: 1px solid rgba(255,255,255,.09);
-          border-radius: 999px;
+          border-radius: 0;
+          clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
           background: rgba(255,255,255,.055);
         }
 
@@ -295,9 +299,20 @@ export default function HealthBar() {
           inset: 0 auto 0 0;
           width: 100%;
           transform-origin: left center;
-          border-radius: inherit;
+          border-radius: 0;
           background: linear-gradient(90deg, var(--health-fill), color-mix(in srgb, var(--health-fill), #ffffff 22%));
           box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 0 20px color-mix(in srgb, var(--health-accent), transparent 58%);
+        }
+
+        .mc-health-fill::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background:
+            linear-gradient(110deg, transparent 0 20%, rgba(0,0,0,.24) 21% 26%, transparent 27% 46%, rgba(255,255,255,.42) 47% 50%, transparent 51% 100%);
+          background-size: 56px 100%;
+          mix-blend-mode: overlay;
+          animation: mcHealthFlow 720ms linear infinite;
         }
 
         .mc-health-segments {
@@ -310,7 +325,8 @@ export default function HealthBar() {
         }
 
         .mc-health-segment {
-          border-radius: 999px;
+          border-radius: 0;
+          clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
           background: rgba(0,0,0,.3);
           box-shadow: inset 1px 0 0 rgba(255,255,255,.06);
         }
@@ -337,6 +353,21 @@ export default function HealthBar() {
           100% { opacity: 0; }
         }
 
+        @keyframes mcHealthFlow {
+          from { background-position: 0 0; }
+          to { background-position: 56px 0; }
+        }
+
+        @keyframes mcHealthGridDrift {
+          from { background-position: 0 0, 0 0; }
+          to { background-position: 16px 16px, 22px 0; }
+        }
+
+        @keyframes mcHealthReticleSweep {
+          0%, 100% { transform: translateY(0) scale(1); }
+          50% { transform: translateY(-3px) scale(1.015); }
+        }
+
         @media (max-width: 390px) {
           .mc-health-screen {
             min-height: 236px;
@@ -352,8 +383,8 @@ export default function HealthBar() {
         <m.div
           className="mc-health-hud"
           style={hudVars}
-          animate={impact ? { x: [-2, 2, -1, 1, 0] } : { x: 0 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
+          animate={impact ? { x: [-2, 2, -1, 1, 0], y: 0, rotate: 0 } : { y: [0, -3, 0], rotate: [-0.18, 0.18, -0.18] }}
+          transition={impact ? { duration: 0.18, ease: 'easeOut' } : { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
         >
           <div className="mc-health-topbar">
             <div>
@@ -414,7 +445,7 @@ export default function HealthBar() {
 
             <div className="mc-health-bottom">
               <div className="mc-health-bar-meta">
-                <span>HP rail</span>
+                <span>Vitals armor</span>
                 <span>{SEGMENTS - chunkCount} dmg</span>
               </div>
               <div className="mc-health-bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={healthPct} aria-label="Health level">

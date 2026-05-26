@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { MotionValue } from 'motion/react'
 import { useMountEffect } from '../../hooks/useMountEffect'
 
@@ -12,32 +12,71 @@ export default function DemoControls({
   onToggle: () => void
 }) {
   const [val, setVal] = useState(() => progress.get())
+  const scrubbingRef = useRef(false)
 
   useMountEffect(() => progress.on('change', (v: number) => setVal(v)))
 
+  const beginScrub = () => {
+    if (scrubbingRef.current) return
+    scrubbingRef.current = true
+    if (isPlaying) onToggle()
+  }
+
+  const endScrub = () => {
+    scrubbingRef.current = false
+  }
+
+  const scrubTo = (rawValue: string) => {
+    if (isPlaying && !scrubbingRef.current) {
+      scrubbingRef.current = true
+      onToggle()
+    }
+    const v = parseFloat(rawValue)
+    setVal(v)
+    progress.set(v)
+  }
+
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', maxWidth: '320px' }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.55rem',
+        width: '100%',
+        maxWidth: '360px',
+        padding: '6px',
+        border: '1px solid rgba(255,255,255,.08)',
+        borderRadius: 999,
+        background: 'rgba(0,0,0,.22)',
+      }}
+    >
       <button
         type="button"
         onClick={onToggle}
-        aria-label={isPlaying ? 'Pause' : 'Play'}
+        aria-label={isPlaying ? 'Pause animation' : 'Play animation'}
+        aria-pressed={isPlaying}
         style={{
-          width: '28px',
-          height: '28px',
-          display: 'flex',
+          minWidth: '74px',
+          height: '30px',
+          display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'transparent',
-          border: '1px solid #333',
-          borderRadius: '4px',
-          color: '#808080',
+          gap: 6,
+          background: isPlaying ? '#f4f4f4' : 'transparent',
+          border: '1px solid rgba(255,255,255,.16)',
+          borderRadius: 999,
+          color: isPlaying ? '#050505' : 'var(--nd-text-secondary, #b3b3b3)',
           cursor: 'pointer',
-          fontSize: '0.75rem',
-          padding: 0,
+          fontFamily: "'Space Mono', 'Geist Mono', monospace",
+          fontSize: 10,
+          letterSpacing: '.09em',
+          textTransform: 'uppercase',
+          padding: '0 10px',
           flexShrink: 0,
         }}
       >
-        {isPlaying ? '⏸' : '▶'}
+        <span aria-hidden="true">{isPlaying ? 'Ⅱ' : '▶'}</span>
+        {isPlaying ? 'Pause' : 'Play'}
       </button>
       <input
         type="range"
@@ -45,22 +84,36 @@ export default function DemoControls({
         max="1"
         step="0.001"
         value={val}
-        onChange={(e) => {
-          const v = parseFloat(e.target.value)
-          setVal(v)
-          progress.set(v)
-        }}
+        onPointerDown={beginScrub}
+        onPointerUp={endScrub}
+        onPointerCancel={endScrub}
+        onBlur={endScrub}
+        onInput={(e) => scrubTo(e.currentTarget.value)}
+        onChange={(e) => scrubTo(e.currentTarget.value)}
         style={{
           flex: 1,
           height: '4px',
-          background: '#262626',
+          background: `linear-gradient(90deg, var(--nd-text-primary, #f4f4f4) 0 ${Math.round(val * 100)}%, #262626 ${Math.round(val * 100)}% 100%)`,
           borderRadius: '2px',
           appearance: 'none',
-          cursor: 'pointer',
-          accentColor: '#808080',
+          cursor: 'ew-resize',
+          accentColor: '#f4f4f4',
         }}
-        aria-label="Progress"
+        aria-label="Scrub demo progress"
       />
+      <span
+        aria-hidden="true"
+        style={{
+          minWidth: 34,
+          color: 'var(--nd-text-disabled, #666)',
+          fontFamily: "'Space Mono', 'Geist Mono', monospace",
+          fontSize: 10,
+          letterSpacing: '.06em',
+          textAlign: 'right',
+        }}
+      >
+        {Math.round(val * 100)}%
+      </span>
     </div>
   )
 }
