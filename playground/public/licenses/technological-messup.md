@@ -10,3 +10,4 @@ License URL: https://creativecommons.org/publicdomain/zero/1.0/
 Attribution: Not required by the source page; credit preserved here anyway.
 
 Source page notice: “not required, but appreciated”.
+Served in the playground at: `/motion-cues/audio/technological-messup.ogg`
