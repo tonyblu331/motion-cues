@@ -2,6 +2,8 @@ name: Manual Playground Deploy
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [deploy-playground]
 
 permissions:
   contents: read
