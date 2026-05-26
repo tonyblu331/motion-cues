@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from 'react'
+import { useState, lazy, Suspense, type FC } from 'react'
 
 import healthBarCode from './HealthBar.tsx?raw'
 import blastShapesCode from './BlastShapes.tsx?raw'
@@ -10,16 +10,25 @@ import navMorphCode from './NavMorph.tsx?raw'
 import shapeMorphCode from './ShapeMorph.tsx?raw'
 import terminalCode from './Terminal.tsx?raw'
 
-const demos = [
-  { id: 'health-bar', title: 'FPS Health Bar', desc: 'Game HUD with cue-driven hearts, shield state, and damage pulse', component: lazy(() => import('./HealthBar')), code: healthBarCode },
-  { id: 'blast-shapes', title: 'Blast Shapes', desc: 'Interactive shape field with shockwave rings and drag physics', component: lazy(() => import('./BlastShapes')), code: blastShapesCode },
-  { id: 'audio-sync', title: 'Audio Sync', desc: 'Synthetic song engine: arrangement, bass, drums, lead, and CueBus fan-out', component: lazy(() => import('./AudioSync')), code: audioSyncCode },
-  { id: 'orchestra', title: 'Orchestra', desc: 'Multi-layer cue orchestration with particles and waveforms', component: lazy(() => import('./Orchestra')), code: orchestraCode },
-  { id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation', component: lazy(() => import('./CardStack')), code: cardStackCode },
-  { id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines', component: lazy(() => import('./Dashboard')), code: dashboardCode },
-  { id: 'nav-morph', title: 'Nav Morph', desc: 'Navigation bar morphing with sliding indicator', component: lazy(() => import('./NavMorph')), code: navMorphCode },
-  { id: 'shape-morph', title: 'Shape Morph', desc: 'SVG path interpolation driven by cue thresholds', component: lazy(() => import('./ShapeMorph')), code: shapeMorphCode },
-  { id: 'terminal', title: 'Terminal', desc: 'Sequential cue-driven output with phase indicators', component: lazy(() => import('./Terminal')), code: terminalCode },
+interface DemoDef {
+  id: string
+  title: string
+  desc: string
+  span: 1 | 2
+  component: FC
+  code: string
+}
+
+const demos: DemoDef[] = [
+  { id: 'health-bar', title: 'FPS Health Bar', desc: 'Videogame parallelogram vitals HUD with cue-driven damage, pulse, and moving armor segments', span: 2, component: lazy(() => import('./HealthBar')), code: healthBarCode },
+  { id: 'dashboard', title: 'Dashboard', desc: 'Real-time data simulation with cue-driven sparklines', span: 1, component: lazy(() => import('./Dashboard')), code: dashboardCode },
+  { id: 'terminal', title: 'Terminal', desc: 'Sequential cue-driven output with phase indicators', span: 1, component: lazy(() => import('./Terminal')), code: terminalCode },
+  { id: 'blast-shapes', title: 'Blast Shapes', desc: 'Interactive shape field with shockwave rings and drag physics', span: 2, component: lazy(() => import('./BlastShapes')), code: blastShapesCode },
+  { id: 'nav-morph', title: 'Nav Morph', desc: 'Navigation bar morphing with sliding indicator', span: 1, component: lazy(() => import('./NavMorph')), code: navMorphCode },
+  { id: 'card-stack', title: 'Card Stack', desc: '3D spatial choreography with depth and rotation', span: 1, component: lazy(() => import('./CardStack')), code: cardStackCode },
+  { id: 'audio-sync', title: 'Audio Sync', desc: 'Three.js FFT particle field driven by arrangement, bass, drums, lead, and CueBus events', span: 2, component: lazy(() => import('./AudioSync')), code: audioSyncCode },
+  { id: 'orchestra', title: 'Orchestra', desc: 'Conductor-style cue choreography with rings, lanes, waveforms, and event routing', span: 1, component: lazy(() => import('./Orchestra')), code: orchestraCode },
+  { id: 'shape-morph', title: 'Shape Morph', desc: 'SVG path interpolation driven by cue thresholds', span: 1, component: lazy(() => import('./ShapeMorph')), code: shapeMorphCode },
 ]
 
 function Fallback() {
@@ -30,7 +39,7 @@ function CodeBlock({ code }: { code: string }) {
   const lines = code.split('\n')
   return (
     <pre className="mc-demo-code" aria-label="Demo source code preview">
-      {lines.slice(0, 160).map((line, i) => {
+      {lines.slice(0, 180).map((line, i) => {
         const trimmed = line.trimStart()
         const indent = line.length - trimmed.length
         const isKeyword = /^(import|export|const|let|function|return|if|else|switch|case|default|class|interface|type)\b/.test(trimmed)
@@ -50,7 +59,7 @@ function CodeBlock({ code }: { code: string }) {
           </div>
         )
       })}
-      {lines.length > 160 && <div style={{ color: 'var(--nd-text-disabled)' }}>… {lines.length - 160} more lines</div>}
+      {lines.length > 180 && <div style={{ color: 'var(--nd-text-disabled)' }}>… {lines.length - 180} more lines</div>}
     </pre>
   )
 }
@@ -72,20 +81,34 @@ export default function DemosGrid() {
       <style>{`
         .mc-demos-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 24px;
-          max-width: 1180px;
+          max-width: 1280px;
           margin: 0 auto;
+          align-items: stretch;
         }
 
         .mc-demo-shell {
+          --card-h: 600px;
+          --stage-h: 414px;
           perspective: 1400px;
-          min-height: 680px;
+          min-height: var(--card-h);
+        }
+
+        .mc-demo-shell[data-span='2'] {
+          --card-h: 640px;
+          --stage-h: 452px;
+          grid-column: span 2;
+        }
+
+        .mc-demo-shell[data-span='1'] {
+          --card-h: 560px;
+          --stage-h: 374px;
         }
 
         .mc-demo-card {
           position: relative;
-          min-height: 680px;
+          min-height: var(--card-h);
           transform-style: preserve-3d;
           transition: transform 520ms cubic-bezier(.2,.8,.2,1);
         }
@@ -102,6 +125,7 @@ export default function DemosGrid() {
           flex-direction: column;
           overflow: hidden;
           backface-visibility: hidden;
+          pointer-events: auto;
           border: 1px solid var(--nd-border);
           border-radius: 18px;
           background:
@@ -122,6 +146,16 @@ export default function DemosGrid() {
 
         .mc-demo-face--back {
           transform: rotateY(180deg);
+        }
+
+        .mc-demo-card:not(.is-flipped) .mc-demo-face--back,
+        .mc-demo-card.is-flipped .mc-demo-face:not(.mc-demo-face--back) {
+          pointer-events: none;
+        }
+
+        .mc-demo-card:not(.is-flipped) .mc-demo-face:not(.mc-demo-face--back),
+        .mc-demo-card.is-flipped .mc-demo-face--back {
+          pointer-events: auto;
         }
 
         .mc-demo-head,
@@ -173,7 +207,7 @@ export default function DemosGrid() {
           position: relative;
           z-index: 1;
           flex: 1;
-          min-height: 504px;
+          min-height: var(--stage-h);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -198,7 +232,7 @@ export default function DemosGrid() {
           letter-spacing: .1em;
           text-transform: uppercase;
           text-decoration: none;
-          transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+          transition: border-color 160ms ease, color 160ms ease, background 160ms ease, transform 160ms ease;
         }
 
         .mc-demo-link:hover,
@@ -206,6 +240,7 @@ export default function DemosGrid() {
           border-color: var(--nd-text-primary);
           color: var(--nd-text-display);
           background: rgba(255,255,255,.06);
+          transform: translateY(-1px);
         }
 
         .mc-demo-source-wrap {
@@ -243,10 +278,27 @@ export default function DemosGrid() {
           text-transform: uppercase;
         }
 
+        @media (max-width: 900px) {
+          .mc-demos-grid {
+            grid-template-columns: 1fr;
+            max-width: 720px;
+          }
+
+          .mc-demo-shell,
+          .mc-demo-shell[data-span='1'],
+          .mc-demo-shell[data-span='2'] {
+            --card-h: 660px;
+            --stage-h: 474px;
+            grid-column: span 1;
+          }
+        }
+
         @media (max-width: 420px) {
           .mc-demo-shell,
-          .mc-demo-card {
-            min-height: 720px;
+          .mc-demo-shell[data-span='1'],
+          .mc-demo-shell[data-span='2'] {
+            --card-h: 720px;
+            --stage-h: 510px;
           }
 
           .mc-demo-head,
@@ -258,10 +310,10 @@ export default function DemosGrid() {
       `}</style>
 
       <div className="mc-demos-grid">
-        {demos.map(({ id, title, desc, component: C, code }, index) => {
+        {demos.map(({ id, title, desc, span, component: C, code }, index) => {
           const isFlipped = flipped.has(id)
           return (
-            <article key={id} className="mc-demo-shell">
+            <article key={id} className="mc-demo-shell" data-span={span}>
               <div className={`mc-demo-card${isFlipped ? ' is-flipped' : ''}`}>
                 <div className="mc-demo-face" aria-hidden={isFlipped}>
                   <div className="mc-demo-head">
@@ -291,7 +343,7 @@ export default function DemosGrid() {
                       <h3 className="mc-demo-title">{id}.tsx</h3>
                     </div>
                     <button type="button" className="mc-demo-button" onClick={() => toggleFlip(id)}>
-                      demo
+                      Back to demo
                     </button>
                   </div>
                   <div className="mc-demo-source-wrap">
