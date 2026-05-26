@@ -1,106 +1,120 @@
-import { useState } from 'react';
-import { useMotionValue, useSpring, LazyMotion, m, domAnimation } from 'motion/react';
-import { defineCue, observeCue } from 'motion-cues';
-import { useMountEffect } from '../../hooks/useMountEffect';
-import { useAutoPlay } from '../../hooks/useAutoPlay';
-import DemoControls from './DemoControls';
-import CueReadout, { cueItemsFromSchema } from './CueReadout';
+import { useMemo, useState, type CSSProperties } from 'react'
+import { LazyMotion, domAnimation, m, useMotionValue, useMotionValueEvent, useSpring } from 'motion/react'
+import { defineCue, observeCue } from 'motion-cues'
+import { useMountEffect } from '../../hooks/useMountEffect'
+import { useAutoPlay } from '../../hooks/useAutoPlay'
+import DemoControls from './DemoControls'
 
-const dashboardCue = defineCue("dashboard", {
-  idle: 0,
-  active: 0.3,
-  busy: 0.7,
-  peak: 1,
-});
+type DashboardMode = 'quiet' | 'live' | 'load' | 'incident'
 
-const dataPoints = Array.from({ length: 32 }, (_, i) => Math.sin(i * 0.5) * 0.5 + 0.5);
+const dashboardCue = defineCue('dashboard.mode', {
+  quiet: 0,
+  live: 0.22,
+  load: 0.58,
+  incident: 0.86,
+} satisfies Record<DashboardMode, number>)
 
-const statusColors: Record<string, string> = {
-  idle: '#6b7280',
-  active: '#10b981',
-  busy: '#f59e0b',
-  peak: '#ef4444',
-};
+const modeColor: Record<DashboardMode, string> = {
+  quiet: '#64748b',
+  live: '#00cc6a',
+  load: '#ffb020',
+  incident: '#ff2d55',
+}
 
-const metrics = [
-  { label: 'CPU', color: '#6366f1' },
-  { label: 'Memory', color: '#8b5cf6' },
-  { label: 'Network', color: '#ec4899' },
-];
+const panels = [
+  { label: 'requests', base: 18, unit: 'k', color: '#7dd3fc' },
+  { label: 'latency', base: 42, unit: 'ms', color: '#ffb020' },
+  { label: 'errors', base: 2.4, unit: '%', color: '#ff2d55' },
+  { label: 'workers', base: 128, unit: '', color: '#00cc6a' },
+] as const
 
-function Sparkline({ progress, color }: { progress: number; color: string }) {
-  const points = dataPoints
-    .map((v, i) => {
-      const x = (i / (dataPoints.length - 1)) * 200;
-      const y = 34 - v * 26 * progress;
-      return `${x},${y}`;
-    })
-    .join(' ');
+const regions = ['iad', 'fra', 'sin', 'gru', 'syd'] as const
 
-  return (
-    <svg width="200" height="38" style={{ overflow: 'visible', width: '100%' }}>
-      <polyline points={points} fill="none" stroke={color} strokeWidth="2" />
-    </svg>
-  );
+function clamp01(value: number) {
+  return Math.max(0, Math.min(1, value))
+}
+
+function sparkPath(index: number, value: number) {
+  return Array.from({ length: 34 }, (_, i) => {
+    const x = (i / 33) * 180
+    const wave = Math.sin(i * 0.55 + index * 0.8 + value * 4.2) * 0.5 + 0.5
+    const pulse = Math.sin(i * 0.18 + value * 7 + index) * 0.5 + 0.5
+    const y = 38 - (8 + wave * 18 + pulse * value * 18)
+    return `${x.toFixed(1)},${y.toFixed(1)}`
+  }).join(' ')
 }
 
 export default function Dashboard() {
-  const progress = useMotionValue(0);
-  const spring = useSpring(progress, { stiffness: 200, damping: 20 });
-  const [activeCue, setActiveCue] = useState('idle');
-  const [sliderVal, setSliderVal] = useState(0);
-
-  const { isPlaying, toggle, containerRef } = useAutoPlay(progress);
+  const progress = useMotionValue(0)
+  const spring = useSpring(progress, { stiffness: 185, damping: 24 })
+  const [value, setValue] = useState(0)
+  const [mode, setMode] = useState<DashboardMode>('quiet')
+  const { isPlaying, toggle, containerRef } = useAutoPlay(progress, { duration: 6200 })
 
   useMountEffect(() => observeCue(spring, dashboardCue, {
-    onEnter: (key) => setActiveCue(key),
-  }));
-  useMountEffect(() => spring.on('change', (v: number) => setSliderVal(v)));
+    onEnter: (key) => setMode(key),
+  }))
+  useMotionValueEvent(spring, 'change', setValue)
 
-  const activeStatusColor = statusColors[activeCue];
+  const rows = useMemo(() => regions.map((region, index) => {
+    const load = clamp01(0.16 + value * 0.72 + Math.sin(value * 8 + index) * 0.12)
+    return { region, load, color: load > 0.82 ? '#ff2d55' : load > 0.58 ? '#ffb020' : '#00cc6a' }
+  }), [value])
 
   return (
     <LazyMotion features={domAnimation}>
-      <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', width: '100%' }}>
-        <div
-          style={{
-            padding: '0.7rem 1rem',
-            borderRadius: '999px',
-            background: activeStatusColor,
-            color: '#fff',
-            fontWeight: 'bold',
-            textTransform: 'capitalize',
-            textAlign: 'center',
-            fontFamily: "'Space Mono', 'Geist Mono', monospace",
-            fontSize: '0.75rem',
-            letterSpacing: '0.08em',
-          }}
-        >
-          Status: {activeCue}
+      <section ref={containerRef} className="dashboard-demo" style={{ '--dashboard-accent': modeColor[mode] } as CSSProperties} aria-label="Operational dashboard demo">
+        <div className="dashboard-demo__shell">
+          <header className="dashboard-demo__topline">
+            <span>edge telemetry</span>
+            <strong>{mode}</strong>
+          </header>
+
+          <div className="dashboard-demo__grid">
+            {panels.map((panel, index) => {
+              const metric = panel.base + value * panel.base * (index === 2 ? 2.4 : 1.8)
+              return (
+                <m.article
+                  key={panel.label}
+                  className="dashboard-demo__metric"
+                  animate={{ y: mode === 'incident' && index === 2 ? [-2, 2, 0] : 0 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <span>{panel.label}</span>
+                  <strong>{metric.toFixed(index === 2 ? 1 : 0)}{panel.unit}</strong>
+                  <svg viewBox="0 0 180 44" aria-hidden="true">
+                    <polyline points={sparkPath(index, value)} stroke={panel.color} />
+                  </svg>
+                </m.article>
+              )
+            })}
+          </div>
+
+          <div className="dashboard-demo__main">
+            <section className="dashboard-demo__traffic" aria-label="Regional traffic load">
+              {rows.map((row) => (
+                <div key={row.region}>
+                  <span>{row.region}</span>
+                  <i style={{ '--row-load': row.load, '--row-color': row.color } as CSSProperties} />
+                  <strong>{Math.round(row.load * 100)}%</strong>
+                </div>
+              ))}
+            </section>
+
+            <section className="dashboard-demo__radar" aria-label="System pressure radar">
+              {Array.from({ length: 24 }, (_, index) => (
+                <m.i
+                  key={index}
+                  animate={{ scaleY: 0.18 + clamp01(value + Math.sin(index * 0.7 + value * 5) * 0.24) }}
+                  transition={{ duration: 0.12, ease: 'easeOut' }}
+                />
+              ))}
+            </section>
+          </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.75rem', width: '100%' }}>
-          {metrics.map((m) => (
-            <div
-              key={m.label}
-              style={{
-                padding: '0.75rem 0.9rem',
-                borderRadius: '8px',
-                background: '#1a1a1a',
-                border: '1px solid #2a2a2a',
-              }}
-            >
-              <div style={{ marginBottom: '0.35rem', fontWeight: 'bold', color: m.color }}>
-                {m.label}
-              </div>
-              <Sparkline progress={sliderVal} color={m.color} />
-            </div>
-          ))}
-        </div>
-
-        <CueReadout title="Dashboard cue map" cues={cueItemsFromSchema(dashboardCue.schema, statusColors)} active={activeCue} progress={progress} />
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
-      </div>
+      </section>
     </LazyMotion>
-  );
+  )
 }

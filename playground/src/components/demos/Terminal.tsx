@@ -1,130 +1,95 @@
 import { useMemo, useState } from 'react'
-import {
-  LazyMotion,
-  domAnimation,
-  m,
-  useMotionValue,
-  useMotionValueEvent,
-  useSpring,
-} from 'motion/react'
+import { LazyMotion, domAnimation, m, useMotionValue, useMotionValueEvent, useSpring } from 'motion/react'
 import { defineCue, observeCue } from 'motion-cues'
 import { useMountEffect } from '../../hooks/useMountEffect'
 import { useAutoPlay } from '../../hooks/useAutoPlay'
 import DemoControls from './DemoControls'
 
-type TerminalPass = 'receive' | 'resolve' | 'compose' | 'paint' | 'settle'
-type CueDirection = 'ascending' | 'descending' | 'none'
-
-interface CueContext {
-  readonly progress: number
-  readonly direction: CueDirection
-}
+type TerminalPhase = 'boot' | 'install' | 'compile' | 'serve' | 'ready'
 
 interface TerminalLine {
-  pass: TerminalPass
+  phase: TerminalPhase
   at: number
-  command: string
+  text: string
 }
 
-const terminalCue = defineCue('terminal.pass', {
-  receive: 0.08,
-  resolve: 0.28,
-  compose: 0.48,
-  paint: 0.68,
-  settle: 0.86,
-} satisfies Record<TerminalPass, number>)
+const terminalCue = defineCue('terminal.text', {
+  boot: 0.06,
+  install: 0.24,
+  compile: 0.46,
+  serve: 0.68,
+  ready: 0.88,
+} satisfies Record<TerminalPhase, number>)
 
-const terminalLines: TerminalLine[] = [
-  { pass: 'receive', at: 0.08, command: '$ motion-cues stream' },
-  { pass: 'resolve', at: 0.28, command: 'cue threshold crossed' },
-  { pass: 'compose', at: 0.48, command: 'spring value trails target' },
-  { pass: 'paint', at: 0.68, command: 'line enters the buffer' },
-  { pass: 'settle', at: 0.86, command: 'terminal rests' },
+const lines: TerminalLine[] = [
+  { phase: 'boot', at: 0.06, text: '$ pnpm dev --filter playground' },
+  { phase: 'boot', at: 0.14, text: 'loading workspace graph...' },
+  { phase: 'install', at: 0.24, text: 'resolving motion-cues package' },
+  { phase: 'install', at: 0.34, text: 'linking local library build' },
+  { phase: 'compile', at: 0.46, text: 'compiling demo islands' },
+  { phase: 'compile', at: 0.56, text: 'hydrating terminal stream' },
+  { phase: 'serve', at: 0.68, text: 'serving /motion-cues/demos' },
+  { phase: 'serve', at: 0.78, text: 'waiting for file changes' },
+  { phase: 'ready', at: 0.88, text: 'ready in 428ms' },
 ]
 
 function pct(value: number) {
   return `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`
 }
 
-function formatEvent(type: 'enter' | 'exit', pass: string, ctx: CueContext) {
-  return `${type} ${pass} · ${ctx.direction} · ${pct(ctx.progress)}`
-}
-
 export default function Terminal() {
   const progress = useMotionValue(0)
-  const spring = useSpring(progress, { stiffness: 170, damping: 22, mass: 0.7 })
-  const [targetProgress, setTargetProgress] = useState(0)
+  const spring = useSpring(progress, { stiffness: 155, damping: 24, mass: 0.72 })
   const [springProgress, setSpringProgress] = useState(0)
-  const [activePass, setActivePass] = useState<TerminalPass | ''>('')
-  const [lastEvent, setLastEvent] = useState('waiting')
-
+  const [phase, setPhase] = useState<TerminalPhase>('boot')
   const { isPlaying, toggle, containerRef } = useAutoPlay(progress)
 
   useMountEffect(() => observeCue(spring, terminalCue, {
-    onEnter: (key, ctx) => {
-      setActivePass(key)
-      setLastEvent(formatEvent('enter', key, ctx))
-    },
-    onExit: (key, ctx) => {
-      setActivePass((current) => (current === key ? '' : current))
-      setLastEvent(formatEvent('exit', key, ctx))
-    },
+    onEnter: (key) => setPhase(key),
   }))
 
-  useMotionValueEvent(progress, 'change', setTargetProgress)
   useMotionValueEvent(spring, 'change', setSpringProgress)
 
   const visibleLines = useMemo(
-    () => terminalLines.filter((line, index) => index === 0 || springProgress >= line.at - 0.035),
+    () => lines.filter((line) => springProgress >= line.at - 0.035),
     [springProgress],
   )
-
-  const lag = Math.abs(targetProgress - springProgress)
+  const loadingWidth = pct(springProgress)
 
   return (
     <LazyMotion features={domAnimation}>
-      <section ref={containerRef} className="terminal-pass-demo" aria-label="Terminal pass demo">
+      <section ref={containerRef} className="terminal-stream-demo" aria-label="Terminal text loading demo">
         <m.div
-          className="terminal-pass-demo__window"
-          animate={{ y: lag > 0.06 ? -2 : 0 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+          className="terminal-stream-demo__window"
+          animate={{ y: phase === 'compile' ? [-1, 1, 0] : 0 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
         >
-          <header className="terminal-pass-demo__header">
-            <span>terminal</span>
-            <strong>{activePass || 'waiting'}</strong>
-          </header>
-
-          <ol className="terminal-pass-demo__stream">
-            {terminalLines.map((line, index) => {
-              const isVisible = visibleLines.includes(line)
-              const isActive = activePass === line.pass
-              const isPast = springProgress >= line.at
-
-              return (
-                <m.li
-                  key={line.pass}
-                  className={isActive ? 'is-active' : ''}
-                  initial={false}
-                  animate={{
-                    opacity: isVisible ? 1 : 0,
-                    x: isVisible ? 0 : -18,
-                    y: isVisible ? 0 : 14,
-                  }}
-                  transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.8, delay: isVisible ? index * 0.025 : 0 }}
-                  aria-hidden={!isVisible}
-                >
-                  <span className="terminal-pass-demo__index">{String(index + 1).padStart(2, '0')}</span>
-                  <span className="terminal-pass-demo__command">{line.command}</span>
-                  <span className="terminal-pass-demo__cursor">{isActive ? '▌' : isPast ? '·' : ''}</span>
-                </m.li>
-              )
-            })}
-          </ol>
-
-          <footer className="terminal-pass-demo__footer">
-            <span>{lastEvent}</span>
-            <span>target {pct(targetProgress)} / spring {pct(springProgress)}</span>
-          </footer>
+          <div className="terminal-stream-demo__scan" aria-hidden="true" />
+          <div className="terminal-stream-demo__body">
+            {visibleLines.map((line, index) => (
+              <m.p
+                key={line.text}
+                className={line.phase === phase ? 'is-current' : ''}
+                initial={{ opacity: 0, y: 12, filter: 'blur(2px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.8, delay: index * 0.018 }}
+              >
+                <span aria-hidden="true">›</span>{line.text}
+              </m.p>
+            ))}
+            <m.p
+              key={`loader-${phase}`}
+              className="terminal-stream-demo__typing"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.12 }}
+            >
+              <span aria-hidden="true">›</span>loading<span className="terminal-stream-demo__dots">...</span>
+            </m.p>
+          </div>
+          <div className="terminal-stream-demo__bar" aria-label={`Loading ${loadingWidth}`}>
+            <m.i style={{ scaleX: spring }} />
+          </div>
         </m.div>
 
         <DemoControls progress={progress} isPlaying={isPlaying} onToggle={toggle} />
