@@ -321,3 +321,39 @@ describe("createCueBus", () => {
     expect(bus.has("c2", "a")).toBe(false);
   });
 });
+
+test("a listener added during dispatch starts with the next change", () => {
+  const bus = createCueBus();
+  const late = vi.fn();
+  bus.subscribe(() => bus.subscribe(late));
+  bus.enter("intro", "title");
+  expect(late).not.toHaveBeenCalled();
+  bus.exit("intro", "title");
+  expect(late).toHaveBeenCalledTimes(1);
+});
+
+test("crosses tied thresholds in reverse order on return and stops mid-jump", () => {
+  const mv = createMockMotionValue(0);
+  const log: string[] = [];
+  const stop = observeCue(mv as never, defineCue("jump", { a: .2, b: .2, c: .8 }), {
+    onEnter(key) { log.push(key); if (log.length === 5) stop(); },
+    onExit(key) { log.push("-" + key); },
+  });
+  mv.set(.2);
+  mv.set(0);
+  mv.set(1);
+  expect(log).toEqual(["a", "b", "-b", "-a", "a"]);
+});
+
+test("the cached interval handles reversed ranges and exact boundary changes", () => {
+  const mv = createMockMotionValue(100);
+  const events: string[] = [];
+  const stop = observeCue(mv as never, defineCue("reverse", { a: 0.25, b: 0.75 }), {
+    range: [100, 0],
+    onEnter: key => events.push(key),
+    onExit: key => events.push("-" + key),
+  });
+  for (const value of [76, 75, 75, 74, 25, 24, 25, 26, 100]) mv.set(value);
+  stop();
+  expect(events).toEqual(["a", "b", "-b", "-a"]);
+});

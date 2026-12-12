@@ -20,47 +20,33 @@ export interface CueBus extends CueSink {
   subscribe(listener: () => void): () => void;
 }
 
-interface InternalState {
-  triggered: Set<string>;
-}
-
-function empty(): InternalState {
-  return { triggered: new Set<string>() };
-}
-
 /**
  * Create a bus so multiple listeners can share a single observer.
  *
  * Pass `bus` to `observeCue`; subscribe to the bus for fan-out.
  */
 export function createCueBus(): CueBus {
-  const cues = new Map<string, InternalState>();
+  const cues = new Map<string, Set<string>>();
   const listeners = new Set<() => void>();
 
-  const ensure = (name: string): InternalState => {
-    let state = cues.get(name);
-    if (!state) {
-      state = empty();
-      cues.set(name, state);
-    }
-    return state;
-  };
-
+  // Copy on subscription changes only. Dispatch sees a stable listener set.
+  let snapshot: Array<() => void> | undefined;
   const notify = () => {
-    for (const fn of listeners) fn();
+    for (const fn of (snapshot ??= [...listeners])) fn();
   };
 
   const enter = (name: string, key: string) => {
-    const state = ensure(name);
-    if (state.triggered.has(key)) return;
-    state.triggered.add(key);
+    let state = cues.get(name);
+    if (!state) cues.set(name, (state = new Set()));
+    if (state.has(key)) return;
+    state.add(key);
     notify();
   };
 
   const exit = (name: string, key: string) => {
-    const state = ensure(name);
-    if (!state.triggered.has(key)) return;
-    state.triggered.delete(key);
+    const state = cues.get(name);
+    if (!state?.delete(key)) return;
+    if (!state.size) cues.delete(name);
     notify();
   };
 
@@ -68,22 +54,20 @@ export function createCueBus(): CueBus {
     enter,
     exit,
     reset(name: string) {
-      const state = ensure(name);
-      if (state.triggered.size === 0) return;
-      state.triggered.clear();
+      if (!cues.delete(name)) return;
       notify();
     },
     has(name: string, key: string) {
-      const state = cues.get(name);
-      return state ? state.triggered.has(key) : false;
+      return cues.get(name)?.has(key) ?? false;
     },
     get(name: string): CueBusSnapshot {
-      return { triggered: new Set(ensure(name).triggered) };
+      return { triggered: new Set(cues.get(name)) };
     },
     subscribe(listener: () => void) {
       listeners.add(listener);
+      snapshot = undefined;
       return () => {
-        listeners.delete(listener);
+        if (listeners.delete(listener)) snapshot = undefined;
       };
     },
   };

@@ -1,16 +1,16 @@
 {
   "name": "motion-cues",
-  "version": "0.1.1",
-  "description": "Threshold-based callbacks for Motion. Fire onEnter / onExit when values cross thresholds — zero per-frame overhead.",
+  "version": "0.1.2",
+  "description": "Threshold-based callbacks for Motion. Fire onEnter / onExit when values cross thresholds.",
   "homepage": "https://github.com/tonyblu331/motion-cues#readme",
   "bugs": {
-    "url": "https://github.com/antonio-bonet/motion-cues/issues"
+    "url": "https://github.com/tonyblu331/motion-cues/issues"
   },
   "license": "MIT",
   "author": "Antonio Bonet",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/antonio-bonet/motion-cues.git"
+    "url": "git+https://github.com/tonyblu331/motion-cues.git"
   },
   "files": [
     "dist",
