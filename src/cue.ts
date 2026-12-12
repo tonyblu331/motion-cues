@@ -144,7 +144,7 @@ export function observeCue<K extends string>(
   }
 
   let stopped = false;
-  let previousProgress = normalizeProgress(source.get(), range);
+  const previousProgress = normalizeProgress(source.get(), range);
 
   const sortedAsc = (Object.entries(schema) as [K, number][]).sort((a, b) => a[1] - b[1]);
   // The cursor separates active thresholds from inactive ones.
@@ -170,14 +170,19 @@ export function observeCue<K extends string>(
     }
   }
 
+  // Most updates stay in the same interval. Avoid touching the sorted array until a crossing.
+  let lower = sortedAsc[cursor - 1]?.[1] ?? -Infinity;
+  let upper = sortedAsc[cursor]?.[1] ?? Infinity;
+  const unitRange = range[0] === 0 && range[1] === 1;
   const unsubscribe = source.on("change", (value) => {
-    const nextProgress = normalizeProgress(value, range);
-    if (nextProgress === previousProgress) return;
+    const nextProgress = unitRange ? value : normalizeProgress(value, range);
+    if (nextProgress >= lower && nextProgress < upper) return;
 
     const start = cursor;
     while (cursor < sortedAsc.length && sortedAsc[cursor]![1] <= nextProgress) cursor++;
     while (cursor && !(sortedAsc[cursor - 1]![1] <= nextProgress)) cursor--;
-    previousProgress = nextProgress;
+    lower = sortedAsc[cursor - 1]?.[1] ?? -Infinity;
+    upper = sortedAsc[cursor]?.[1] ?? Infinity;
     const end = cursor;
     if (start === end) return;
 

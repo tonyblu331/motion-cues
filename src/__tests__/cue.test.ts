@@ -344,3 +344,16 @@ test("crosses tied thresholds in reverse order on return and stops mid-jump", ()
   mv.set(1);
   expect(log).toEqual(["a", "b", "-b", "-a", "a"]);
 });
+
+test("the cached interval handles reversed ranges and exact boundary changes", () => {
+  const mv = createMockMotionValue(100);
+  const events: string[] = [];
+  const stop = observeCue(mv as never, defineCue("reverse", { a: 0.25, b: 0.75 }), {
+    range: [100, 0],
+    onEnter: key => events.push(key),
+    onExit: key => events.push("-" + key),
+  });
+  for (const value of [76, 75, 75, 74, 25, 24, 25, 26, 100]) mv.set(value);
+  stop();
+  expect(events).toEqual(["a", "b", "-b", "-a"]);
+});
