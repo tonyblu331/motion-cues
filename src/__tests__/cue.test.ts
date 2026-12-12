@@ -321,3 +321,13 @@ describe("createCueBus", () => {
     expect(bus.has("c2", "a")).toBe(false);
   });
 });
+
+test("a listener added during dispatch starts with the next change", () => {
+  const bus = createCueBus();
+  const late = vi.fn();
+  bus.subscribe(() => bus.subscribe(late));
+  bus.enter("intro", "title");
+  expect(late).not.toHaveBeenCalled();
+  bus.exit("intro", "title");
+  expect(late).toHaveBeenCalledTimes(1);
+});

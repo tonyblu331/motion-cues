@@ -47,7 +47,7 @@ export function createCueBus(): CueBus {
   };
 
   const notify = () => {
-    for (const fn of listeners) fn();
+    for (const fn of [...listeners]) fn();
   };
 
   const enter = (name: string, key: string) => {
@@ -58,9 +58,9 @@ export function createCueBus(): CueBus {
   };
 
   const exit = (name: string, key: string) => {
-    const state = ensure(name);
-    if (!state.triggered.has(key)) return;
-    state.triggered.delete(key);
+    const state = cues.get(name);
+    if (!state?.triggered.delete(key)) return;
+    if (!state.triggered.size) cues.delete(name);
     notify();
   };
 
@@ -68,9 +68,7 @@ export function createCueBus(): CueBus {
     enter,
     exit,
     reset(name: string) {
-      const state = ensure(name);
-      if (state.triggered.size === 0) return;
-      state.triggered.clear();
+      if (!cues.delete(name)) return;
       notify();
     },
     has(name: string, key: string) {
@@ -78,7 +76,7 @@ export function createCueBus(): CueBus {
       return state ? state.triggered.has(key) : false;
     },
     get(name: string): CueBusSnapshot {
-      return { triggered: new Set(ensure(name).triggered) };
+      return { triggered: new Set(cues.get(name)?.triggered) };
     },
     subscribe(listener: () => void) {
       listeners.add(listener);
