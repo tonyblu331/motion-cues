@@ -68,21 +68,6 @@ function normalizeProgress(value: number, range: CueRange): number {
   return (value - start) / span;
 }
 
-function isCueActive(threshold: number, progress: number): boolean {
-  return progress >= threshold;
-}
-
-function getFlags<K extends string>(
-  schema: Readonly<Record<K, number>>,
-  progress: number,
-): Record<K, boolean> {
-  const flags = {} as Record<K, boolean>;
-  for (const key in schema) {
-    flags[key] = isCueActive(schema[key], progress);
-  }
-  return flags;
-}
-
 function validateSchema<K extends string>(schema: Readonly<Record<K, number>>): string[] {
   const errors: string[] = [];
   for (const key in schema) {
@@ -162,17 +147,17 @@ export function observeCue<K extends string>(
   let previousProgress = normalizeProgress(source.get(), range);
 
   const sortedAsc = (Object.entries(schema) as [K, number][]).sort((a, b) => a[1] - b[1]);
-  const sortedDesc = [...sortedAsc].reverse();
-
-  const activeFlags = getFlags(schema, previousProgress);
+  // The cursor separates active thresholds from inactive ones.
+  let cursor = 0;
+  while (cursor < sortedAsc.length && sortedAsc[cursor]![1] <= previousProgress) cursor++;
   const announcedKeys = emitExitsOnStop ? new Set<K>() : null;
 
   if (initialSync) {
     const value = source.get();
     const velocity = source.getVelocity?.();
 
-    for (const key in activeFlags) {
-      if (!activeFlags[key]) continue;
+    for (const key of Object.keys(schema) as K[]) {
+      if (!(schema[key] <= previousProgress)) continue;
       announcedKeys?.add(key);
       onEnter?.(key, {
         value,
@@ -189,30 +174,30 @@ export function observeCue<K extends string>(
     const nextProgress = normalizeProgress(value, range);
     if (nextProgress === previousProgress) return;
 
-    const direction = nextProgress > previousProgress ? ("ascending" as const) : ("descending" as const);
-    const entries = direction === "ascending" ? sortedAsc : sortedDesc;
+    const start = cursor;
+    while (cursor < sortedAsc.length && sortedAsc[cursor]![1] <= nextProgress) cursor++;
+    while (cursor && !(sortedAsc[cursor - 1]![1] <= nextProgress)) cursor--;
+    previousProgress = nextProgress;
+    const end = cursor;
+    if (start === end) return;
+
+    const next = end > start;
+    const direction = next ? ("ascending" as const) : ("descending" as const);
     const velocity = source.getVelocity?.();
-
-    for (const [key, threshold] of entries) {
-      const prev = isCueActive(threshold, previousProgress);
-      const next = isCueActive(threshold, nextProgress);
-      if (prev === next) continue;
-
-      activeFlags[key] = next;
-      const ctx = { value, progress: nextProgress, wasActive: prev, direction, velocity };
+    for (let i = start; i !== end && !stopped; i += next ? 1 : -1) {
+      const key = sortedAsc[next ? i : i - 1]![0];
+      const ctx = { value, progress: nextProgress, wasActive: !next, direction, velocity };
 
       if (next) {
         announcedKeys?.add(key);
         onEnter?.(key, ctx);
-        if (bus && name) bus.enter(name, key);
+        if (!stopped && bus && name) bus.enter(name, key);
       } else {
         announcedKeys?.delete(key);
         onExit?.(key, ctx);
         if (bus && name) bus.exit(name, key);
       }
     }
-
-    previousProgress = nextProgress;
   });
 
   return () => {
